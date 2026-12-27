@@ -16,6 +16,7 @@ pillow-heif==1.8.0
 scikit-learn==1.9.0
 voyageai==0.5.0
 cryptography==50.0.0
+PyJWT==2.15.1
 alembic==1.19.1
 SQLAlchemy==2.1.1
 pyotp==2.10.0

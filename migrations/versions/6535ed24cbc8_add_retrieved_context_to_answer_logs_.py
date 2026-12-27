@@ -1,4 +1,4 @@
-"""add retrieved_context to answer_logs for research reproducibility
+"""add retrieved_context to answer_logs for answer review
 
 Revision ID: 6535ed24cbc8
 Revises: a0205eeb64e6
@@ -20,7 +20,7 @@ def upgrade() -> None:
     # reference document context) that was actually included in the
     # prompt sent to the AI for this specific answer — a verbatim
     # snapshot at the moment of use, not just a reference to document
-    # IDs. document_ids alone isn't enough for research reproducibility:
+    # IDs. document_ids alone isn't enough for answer review:
     # if the source document is later edited or deleted, "document 73
     # supported this answer" becomes unverifiable, since document 73's
     # content may no longer be what it was. This column makes what the

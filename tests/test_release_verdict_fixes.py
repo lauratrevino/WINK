@@ -12,16 +12,16 @@ from datetime import date, datetime, timedelta
 import pytest
 
 
-def register(client, email="student@utep.edu", password="password123",
+def register(client, email="student@example.edu", password="password123",
              first_name="Ada", last_name="Lovelace", classification="Senior",
-             major="Computer Science", university="University of Texas at El Paso",
+             major="Computer Science", university="Adelphi University",
              other_university_name=None):
     from conftest import mark_email_verified
     form = {
         "email": email, "password": password, "first_name": first_name,
         "last_name": last_name, "classification": classification,
         "major": major, "university": university,
-        "terms_agree": "on", "research_agree": "on", "age_confirm": "on",
+        "terms_agree": "on", "age_confirm": "on",
     }
     if other_university_name is not None:
         form["other_university_name"] = other_university_name
@@ -30,7 +30,7 @@ def register(client, email="student@utep.edu", password="password123",
     return resp
 
 
-def login(client, email="student@utep.edu", password="password123"):
+def login(client, email="student@example.edu", password="password123"):
     return client.post("/login", data={"email": email, "password": password},
                         follow_redirects=False)
 
@@ -38,7 +38,7 @@ def login(client, email="student@utep.edu", password="password123"):
 class TestRelativeDayLabel:
     """Pure-function coverage for the deterministic date-diff helper that
     replaced asking the AI model to compute weekday/relative-date math
-    itself — the live pilot showed the model mislabeling a correct,
+    itself — live use showed the model mislabeling a correct,
     database-sourced date (a Monday called "Sunday"; a date two days out
     called "tomorrow")."""
 
@@ -112,7 +112,7 @@ class TestDeadlinesContextDateLabels:
         register(client)
         with app.app_context():
             conn = get_db(); cur = conn.cursor()
-            cur.execute("SELECT id FROM students WHERE email=%s", ("student@utep.edu",))
+            cur.execute("SELECT id FROM students WHERE email=%s", ("student@example.edu",))
             sid = cur.fetchone()["id"]
             cur.execute("""INSERT INTO documents(student_id, filename, orig_name, course, content)
                            VALUES (%s, 'syllabus.pdf', 'syllabus.pdf', 'ENGL 1301', 'x') RETURNING id""", (sid,))
@@ -136,7 +136,7 @@ class TestDeadlinesContextDateLabels:
         register(client)
         with app.app_context():
             conn = get_db(); cur = conn.cursor()
-            cur.execute("SELECT id FROM students WHERE email=%s", ("student@utep.edu",))
+            cur.execute("SELECT id FROM students WHERE email=%s", ("student@example.edu",))
             sid = cur.fetchone()["id"]
             cur.execute("""INSERT INTO documents(student_id, filename, orig_name, course, content)
                            VALUES (%s, 'syllabus.pdf', 'syllabus.pdf', 'ENGL 1301', 'x') RETURNING id""", (sid,))
@@ -327,19 +327,19 @@ class TestOtherUniversity:
         with app.app_context():
             conn = get_db(); cur = conn.cursor()
             cur.execute("SELECT university, university_other_name FROM students WHERE email=%s",
-                        ("student@utep.edu",))
+                        ("student@example.edu",))
             row = cur.fetchone(); cur.close()
         assert row["university"] == "Other"
         assert row["university_other_name"] == "Coronado High School"
 
     def test_other_name_ignored_when_real_university_selected(self, client, app):
         from wink.extensions import get_db
-        register(client, university="University of Texas at El Paso",
+        register(client, university="Adelphi University",
                   other_university_name="should be ignored")
         with app.app_context():
             conn = get_db(); cur = conn.cursor()
             cur.execute("SELECT university_other_name FROM students WHERE email=%s",
-                        ("student@utep.edu",))
+                        ("student@example.edu",))
             row = cur.fetchone(); cur.close()
         assert row["university_other_name"] is None
 
@@ -352,36 +352,36 @@ class TestRateLimitKeyedByIpAndEmail:
     account. Keying by IP+email instead gives each account its own bucket."""
 
     def test_failed_logins_for_one_email_dont_block_another_email_same_ip(self, client):
-        register(client, email="victim@utep.edu")
+        register(client, email="victim@example.edu")
         # Exhaust the login rate limit against a DIFFERENT email, from the
         # same test client (same source IP as far as the server can tell).
         for _ in range(10):
-            client.post("/login", data={"email": "someone-else@utep.edu", "password": "wrong"})
+            client.post("/login", data={"email": "someone-else@example.edu", "password": "wrong"})
         # The real account, same IP, must still be able to log in —
         # a pure per-IP key would have blocked this with a 429-equivalent
         # "Too many attempts" error page instead.
-        resp = client.post("/login", data={"email": "victim@utep.edu", "password": "password123"})
+        resp = client.post("/login", data={"email": "victim@example.edu", "password": "password123"})
         assert b"Too many attempts" not in resp.data
 
     def test_repeated_failed_logins_for_the_same_email_still_rate_limited(self, client):
-        register(client, email="target@utep.edu")
-        responses = [client.post("/login", data={"email": "target@utep.edu", "password": "wrong"})
+        register(client, email="target@example.edu")
+        responses = [client.post("/login", data={"email": "target@example.edu", "password": "wrong"})
                      for _ in range(11)]
         assert any(b"Too many attempts" in r.data for r in responses)
 
     def test_registration_spam_for_different_emails_same_ip_not_cross_blocked(self, client):
         for i in range(8):
             client.post("/register", data={
-                "email": f"spam{i}@utep.edu", "password": "password123",
+                "email": f"spam{i}@example.edu", "password": "password123",
                 "first_name": "A", "last_name": "B", "classification": "Senior",
-                "major": "Computer Science", "university": "University of Texas at El Paso",
-                "terms_agree": "on", "research_agree": "on", "age_confirm": "on",
+                "major": "Computer Science", "university": "Adelphi University",
+                "terms_agree": "on", "age_confirm": "on",
             })
         resp = client.post("/register", data={
-            "email": "notspam@utep.edu", "password": "password123",
+            "email": "notspam@example.edu", "password": "password123",
             "first_name": "A", "last_name": "B", "classification": "Senior",
-            "major": "Computer Science", "university": "University of Texas at El Paso",
-            "terms_agree": "on", "research_agree": "on", "age_confirm": "on",
+            "major": "Computer Science", "university": "Adelphi University",
+            "terms_agree": "on", "age_confirm": "on",
         })
         assert b"Too many attempts" not in resp.data
 
@@ -390,9 +390,9 @@ class TestRateLimitKeyedByIpAndEmail:
         # a fresh email each time is a fresh bucket. The coarser per-IP
         # ceiling is what actually stops it.
         responses = [client.post("/register", data={
-            "email": f"flood{i}@utep.edu", "password": "password123",
+            "email": f"flood{i}@example.edu", "password": "password123",
             "first_name": "A", "last_name": "B", "classification": "Senior",
-            "major": "Computer Science", "university": "University of Texas at El Paso",
-            "terms_agree": "on", "research_agree": "on", "age_confirm": "on",
+            "major": "Computer Science", "university": "Adelphi University",
+            "terms_agree": "on", "age_confirm": "on",
         }) for i in range(51)]
         assert any(b"Too many attempts from this network" in r.data for r in responses)

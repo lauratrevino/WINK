@@ -48,7 +48,7 @@ IMAGE_EXTS_NO_OCR = IMAGE_EXTS  # kept for older callers; set only when vision i
 
 DB_URL = os.environ.get("DATABASE_URL", "")
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
-# Comma-separated list, e.g. "a@utep.edu, b@utep.edu" — supports more than
+# Comma-separated list, e.g. "a@example.com, b@example.com" — supports more than
 # one admin account. ADMIN_EMAIL (singular) is still read as a fallback so
 # existing single-admin deployments keep working without changing anything.
 _raw_admin_emails = os.environ.get("ADMIN_EMAILS", "").strip()
@@ -150,7 +150,7 @@ DB_POOL_MAX = int(os.environ.get("DB_POOL_MAX", "20"))
 
 # Bounded pool for off-request background work (per-student deadline
 # extraction after a document upload, global-document deadline fan-out).
-# Deliberately NOT raw threading.Thread() per job: at low pilot volume
+# Deliberately NOT raw threading.Thread() per job: at low volume
 # that's harmless, but at thousands of concurrent uploads it lets a burst
 # create unbounded threads inside a single gunicorn worker process, each
 # holding a DB connection from the (fixed-size) pool above — that's the
@@ -209,7 +209,7 @@ DOC_TYPES = ["syllabus", "course_calendar", "assignment_instructions", "notes", 
 
 from .universities_list import UNIVERSITIES  # noqa: E402 — see that file for why this is separate
 
-TERMS_VERSION = "2026-12-26"
+TERMS_VERSION = "2026-12-27"
 
 PRACTICE_MATERIAL_MAX_CHARS = 30000
 PRACTICE_ASSESSMENT_MAX_CHARS = 8000
@@ -236,3 +236,13 @@ if not SECRET_KEY:
         "its own random key, which can silently invalidate sessions/CSRF "
         "tokens depending on which worker handles a given request."
     )
+
+# Blackboard sign-in (LTI 1.3). The Application ID is public, not a secret.
+LTI_CLIENT_ID = os.environ.get("LTI_CLIENT_ID", "237298c2-f293-4718-8439-ff86dc76c8a0").strip()
+LTI_BASE_URL = os.environ.get("LTI_BASE_URL", "https://mywink.ai").rstrip("/")
+LTI_ISSUERS = ("https://blackboard.com", "https://developer.blackboard.com")
+LTI_AUTH_URL = "https://developer.blackboard.com/api/v1/gateway/oidcauth"
+LTI_JWKS_URL = f"https://developer.blackboard.com/api/v1/management/applications/{LTI_CLIENT_ID}/jwks.json"
+# Schools you have turned on: the deployment ID(s) Blackboard shows their
+# administrator, separated by commas. Set this on Render. Empty means none.
+LTI_DEPLOYMENT_IDS = {d.strip() for d in os.environ.get("LTI_DEPLOYMENT_IDS", "").split(",") if d.strip()}

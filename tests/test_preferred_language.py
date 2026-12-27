@@ -1,12 +1,12 @@
 
 
-def register(client, email="student@utep.edu"):
+def register(client, email="student@example.edu"):
     from conftest import mark_email_verified
     resp = client.post("/register", data={
         "email": email, "password": "password123",
         "first_name": "Ada", "last_name": "Lovelace",
-        "classification": "Senior", "major": "Computer Science", "university": "University of Texas at El Paso",
-        "terms_agree": "on", "research_agree": "on", "age_confirm": "on",
+        "classification": "Senior", "major": "Computer Science", "university": "Adelphi University",
+        "terms_agree": "on", "age_confirm": "on",
     })
     mark_email_verified(email)
     return resp
@@ -18,7 +18,7 @@ class TestPreferredLanguage:
         register(client)
         with app.app_context():
             conn = get_db(); cur = conn.cursor()
-            cur.execute("SELECT preferred_language FROM students WHERE email=%s", ("student@utep.edu",))
+            cur.execute("SELECT preferred_language FROM students WHERE email=%s", ("student@example.edu",))
             row = cur.fetchone(); cur.close()
         assert row["preferred_language"] == ""
 
@@ -28,14 +28,14 @@ class TestPreferredLanguage:
         resp = client.post("/update-profile", json={
             "first_name": "Ada", "last_name": "Lovelace",
             "classification": "Senior", "major": "Computer Science",
-            "university": "University of Texas at El Paso", "preferred_language": "Spanish",
+            "university": "Adelphi University", "preferred_language": "Spanish",
         })
         assert resp.status_code == 200
         assert resp.get_json()["profile"]["preferred_language"] == "Spanish"
 
         with app.app_context():
             conn = get_db(); cur = conn.cursor()
-            cur.execute("SELECT preferred_language FROM students WHERE email=%s", ("student@utep.edu",))
+            cur.execute("SELECT preferred_language FROM students WHERE email=%s", ("student@example.edu",))
             row = cur.fetchone(); cur.close()
         assert row["preferred_language"] == "Spanish"
 
@@ -44,7 +44,7 @@ class TestPreferredLanguage:
         resp = client.post("/update-profile", json={
             "first_name": "Ada", "last_name": "Lovelace",
             "classification": "Senior", "major": "Computer Science",
-            "university": "University of Texas at El Paso", "preferred_language": "Klingon",
+            "university": "Adelphi University", "preferred_language": "Klingon",
         })
         assert resp.status_code == 400
 
@@ -54,16 +54,16 @@ class TestPreferredLanguage:
         client.post("/update-profile", json={
             "first_name": "Ada", "last_name": "Lovelace",
             "classification": "Senior", "major": "Computer Science",
-            "university": "University of Texas at El Paso", "preferred_language": "Spanish",
+            "university": "Adelphi University", "preferred_language": "Spanish",
         })
         client.post("/update-profile", json={
             "first_name": "Ada", "last_name": "Lovelace-Updated",
             "classification": "Senior", "major": "Computer Science",
-            "university": "University of Texas at El Paso",
+            "university": "Adelphi University",
         })
         with app.app_context():
             conn = get_db(); cur = conn.cursor()
-            cur.execute("SELECT last_name, preferred_language FROM students WHERE email=%s", ("student@utep.edu",))
+            cur.execute("SELECT last_name, preferred_language FROM students WHERE email=%s", ("student@example.edu",))
             row = cur.fetchone(); cur.close()
         assert row["last_name"] == "Lovelace-Updated"
         assert row["preferred_language"] == "Spanish", "language set earlier must survive an update that omits the field"

@@ -610,7 +610,7 @@ def get_global_docs(university=None):
     call when the caller already knows the result set is small (e.g. an
     admin-facing management page), but NOT safe to call unconditionally
     on a per-chat-message hot path, where unbounded reference material
-    accumulated by admins over a research pilot's lifetime would be
+    accumulated by admins over the site's lifetime would be
     reloaded in full on every message for every student at that
     university, rather than only when actually needed. See
     get_global_docs_total_chars()/get_global_doc_names() for the cheap
@@ -662,7 +662,7 @@ def get_global_doc_names(university=None):
     callers (citation verification in chat.py) that need to know what
     documents EXIST without paying for what's IN them. Capped at
     RETRIEVAL_MAX_CANDIDATE_CHUNKS*4 as a defensive backstop; even a
-    large research pilot's global reference library shouldn't approach
+    large site's global reference library shouldn't approach
     that many distinct uploaded files, and this is metadata only (no
     content), so the cap is generous rather than tight."""
     if not config.DB_URL:
@@ -691,7 +691,7 @@ def build_global_doc_context(university=None, question=None, get_query_embedding
     first regardless of whether this function ends up using the content
     at all. Checking the cheap aggregate (get_global_docs_total_chars)
     FIRST lets this skip the expensive full fetch entirely on the
-    (common, once a research pilot accumulates any real amount of
+    (common, once the site accumulates any real amount of
     reference material) path where retrieval is going to be used anyway.
     """
     total_chars, n_docs = get_global_docs_total_chars(university)

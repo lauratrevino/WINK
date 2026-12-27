@@ -218,63 +218,10 @@
       .btn-submit, .btn-submit:hover { transition: none; transform: none; }
     }
 
-    .terms-overlay {
-      display: none; position: fixed; inset: 0; z-index: 10000;
-      background: rgba(0,20,50,.68); backdrop-filter: blur(3px);
-      align-items: center; justify-content: center; padding: 20px;
-    }
-    .terms-overlay.open { display: flex; }
-    .terms-card {
-      width: 100%; max-width: 720px; max-height: 90vh; overflow: hidden;
-      background: #fff; border-radius: 20px;
-      box-shadow: 0 24px 80px rgba(0,20,50,.38);
-      border-top: 7px solid var(--school-accent,#FF8200);
-      display: flex; flex-direction: column;
-    }
-    .terms-header {
-      padding: 22px 26px 15px;
-      background: linear-gradient(135deg, var(--school-primary,#002855) 0%, #083e72 100%);
-      color: #fff;
-    }
-    .terms-header h2 { margin: 0 0 5px; font-size: 22px; }
-    .terms-header p { margin: 0; font-size: 12.5px; opacity: .9; }
-    .terms-header p .before-highlight { font-weight: 800; color: var(--school-accent,#FF8200); font-size: 20.5px; }
-    .terms-scroll {
-      padding: 20px 26px; overflow-y: auto; line-height: 1.55;
-      color: #26364f; font-size: 13px;
-    }
-    .terms-scroll h3 { color: var(--school-primary,#002855); font-size: 15px; margin: 18px 0 6px; }
-    .terms-scroll h3:first-child { margin-top: 0; }
-    .terms-scroll ul { padding-left: 20px; }
-    .terms-data-box {
-      background: #fff7ec; border: 2px solid var(--school-accent,#FF8200); border-radius: 12px;
-      padding: 14px 16px; margin: 12px 0;
-    }
-    .terms-data-box strong { color: var(--school-primary,#002855); }
-    .terms-consents {
-      padding: 16px 26px 20px; border-top: 1px solid #e5e9f2;
-      background: #f8f9ff;
-    }
-    .consent-row {
-      display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px;
-      color: #26364f; font-size: 12.5px; line-height: 1.45;
-    }
-    .consent-row input { width: 18px; height: 18px; margin-top: 1px; accent-color: var(--school-accent,#FF8200); flex: 0 0 auto; }
-    .terms-actions { display: flex; gap: 10px; margin-top: 14px; }
-    .terms-agree-btn {
-      flex: 1; padding: 11px 14px; border: 0; border-radius: 10px;
-      background: linear-gradient(135deg, var(--school-accent,#FF8200), var(--school-accent,#ff9a2e)); color: #fff;
-      font-weight: 800; cursor: pointer;
-    }
-    .terms-agree-btn:disabled { opacity: .45; cursor: not-allowed; }
-    .terms-cancel-btn {
-      padding: 11px 16px; border-radius: 10px; border: 1.5px solid #cbd3e1;
-      background: #fff; color: var(--school-primary,#002855); font-weight: 700; cursor: pointer;
-    }
-    @media (max-width: 600px) {
-      .terms-card { max-height: 94vh; border-radius: 14px; }
-      .terms-header, .terms-scroll, .terms-consents { padding-left: 18px; padding-right: 18px; }
-    }
+    .agree-row { display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; line-height: 1.45; color: #26364f; margin: 14px 0; }
+    .agree-row input { width: 18px; height: 18px; flex: 0 0 auto; margin: 1px 0 0; }
+    .agree-row a { color: var(--school-primary,#002855); font-weight: 700; }
+    .btn-submit:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
 </style>
 </head>
 <body>
@@ -332,6 +279,14 @@
           </form>
           {% endif %}
         {% else %}
+        <div id="terms-step">
+          <label class="agree-row">
+            <input type="checkbox" id="terms-check" name="terms_agree" form="register-form" required>
+            <span>I agree to the <a href="/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+          </label>
+          <button type="button" class="btn-submit" id="terms-continue" hidden disabled>Continue →</button>
+        </div>
+
         <form method="POST" action="/register" id="register-form">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="timezone" id="register-timezone-field">
@@ -466,28 +421,6 @@
     </div>
   </div>
 
-  <div class="terms-overlay" id="terms-overlay" role="dialog" aria-modal="true" aria-labelledby="terms-title">
-    <div class="terms-card">
-      <div class="terms-header">
-        <h2 id="terms-title">Terms of Service</h2>
-        <p>Please read this information <span class="before-highlight">before</span> creating your account. (<a href="/terms" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline;">View the full Terms of Service</a> and <a href="/privacy" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline;">Privacy Policy</a> in a new tab.)</p>
-      </div>
-      <div class="terms-scroll" id="terms-scroll" tabindex="0">
-{% include "_beta_terms_summary.html" %}
-      </div>
-      <div class="terms-consents">
-        <p id="terms-hint" role="status">Scroll to the end of the Terms of Service to agree.</p>
-        <label class="consent-row">
-          <input type="checkbox" id="terms-check" name="terms_agree" form="register-form" aria-required="true">
-          <span><strong>I have read and agree to the My WINK Terms of Service and Privacy Policy, including the data collection described above.</strong><span class="required-marker" aria-hidden="true">*</span><span class="sr-only"> (required)</span></span>
-        </label>
-        <div class="terms-actions">
-          <button type="button" class="terms-cancel-btn" id="terms-cancel">Cancel</button>
-          <button type="button" class="terms-agree-btn" id="terms-agree" disabled>Agree &amp; Create My Account →</button>
-        </div>
-      </div>
-    </div>
-  </div>
 
       <script nonce="{{ csp_nonce() }}">
         window.WINK_REGISTER_DATA = { universities: {{ universities | tojson }} };

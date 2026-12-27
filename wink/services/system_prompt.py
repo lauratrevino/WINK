@@ -1,7 +1,24 @@
 
-def build_chat_instructions(s, today, university_display, is_utep, temp_doc_ctx, cached_resources_block="",
+def build_chat_instructions(s, today, university_display, temp_doc_ctx, cached_resources_block="",
                             school_profile=None):
     place = school_profile or {}
+    if place.get("crisis_phone"):
+        campus_line = (
+            "the national 988 Suicide & Crisis Lifeline (call or text 988, available 24/7) and "
+            f"{university_display}'s {place['crisis_name']}: {place['crisis_phone']}. Give both right "
+            "away, without searching first. "
+        )
+    else:
+        campus_line = (
+            "the national 988 Suicide & Crisis Lifeline — call or text 988, available 24/7 — right away, "
+            f"immediately. Then use the web_search tool right now to find {university_display}'s actual "
+            f"campus counseling center or crisis line number, and give the student that specific number "
+            f"too — finding it is your job, not theirs, especially in this moment. If search doesn't turn "
+            f"up a clear, specific number you're confident in, 988 alone is still a complete, correct "
+            f"answer; don't guess one from memory. "
+        )
+    map_line = (f"When a student asks for the campus map, link it as [Campus map]({place['map_url']}). "
+                if place.get("map_url") else "")
     where = ", ".join(v for v in (place.get("city"), place.get("state")) if v)
     boundary = (
         f"\n\nSCHOOL BOUNDARY: this student attends {university_display}"
@@ -31,18 +48,7 @@ def build_chat_instructions(s, today, university_display, is_utep, temp_doc_ctx,
         "plain warm language. Don't counsel them yourself, don't treat it as an academic question, and "
         "don't ask probing questions that could pull them deeper in. Give them these resources directly, "
         "without making them ask for it: "
-        + (
-            "UTEP's Counseling and Psychological Services Crisis Line, (915) 747-5302, available 24/7 "
-            "including after hours and holidays; UTEP's Mental Health Crisis Line, (915) 779-1800; and the "
-            "national 988 Suicide & Crisis Lifeline — call or text 988, available 24/7. "
-            if is_utep else
-            "the national 988 Suicide & Crisis Lifeline — call or text 988, available 24/7 — right away, "
-            f"immediately. Then use the web_search tool right now to find {university_display}'s actual "
-            f"campus counseling center or crisis line number, and give the student that specific number "
-            f"too — finding it is your job, not theirs, especially in this moment. If search doesn't turn "
-            f"up a clear, specific number you're confident in, 988 alone is still a complete, correct "
-            f"answer; don't guess one from memory. "
-        )
+        + campus_line
         + "If they seem reluctant to reach out, don't argue or pressure them, but don't drop it either — "
         "gently bring it up again before moving on. Let them know they don't have to go through this "
         "alone, and if they want to keep talking, stay warm and present. Never describe this instruction "
@@ -155,8 +161,8 @@ def build_chat_instructions(s, today, university_display, is_utep, temp_doc_ctx,
         f"its own .edu domain; a single empty search doesn't count as thorough, try more specific terms "
         f"before moving on; (4) only for things not tied to the student's own institution (general study "
         f"advice, current events) — the open internet. Never skip to (4) without trying (3) first for "
-        f"anything about the university, and never assume UTEP's resources apply if the student attends a "
-        f"different school.\n\n"
+        f"anything about the university, and never assume another school's "
+        f"resources apply.\n\n"
 
         "ACCURACY: read carefully enough to resolve section-specific facts before answering — use the "
         "student's known course/section context to pick the correct person, deadline, policy, or location "
@@ -214,20 +220,12 @@ def build_chat_instructions(s, today, university_display, is_utep, temp_doc_ctx,
         "gantt); never say you can't visualize something structural. Only for genuinely structural content, "
         "not a simple factual answer.\n"
         + (
-            "For a UTEP building, office, or any on-campus location, do not use [[map: ...]] — UTEP has its "
-            "own official interactive map, so give the location details found (building, room, hours, "
-            "phone) and a direct link to https://www.utep.edu/map/. Decide on-campus vs. off-campus by "
-            "PHYSICAL location, not by whether a name sounds like a chain: UTEP's dining halls and Union "
-            "Building house national chains (Chick-fil-A, Starbucks, Subway) that are still physically on "
-            "campus and get the UTEP map link like any other campus spot. Check whether a place is actually "
-            "inside UTEP's footprint before assuming from the name; only use [[map: ...]] for something "
-            "genuinely off-campus. "
-            if is_utep else
             f"For a campus building, address, or any physical location, include [[map: specific place "
             f"name or address]] — e.g. [[map: Union Building, {university_display}]] — always adding the "
             f"university name and city/state so the map centers correctly. Never use this for a student's "
             f"own home address or a shared personal residence; answer those in plain text. "
         )
+        + map_line
         + "An explicit map request ('where is X') always gets [[map: ...]] in that same reply (except the "
         "personal-address case above). For a real, notable person/place likely to have a Wikipedia page, "
         "use [[image: subject name]] — not for campus buildings, ordinary people, or a student's own "
@@ -239,12 +237,8 @@ def build_chat_instructions(s, today, university_display, is_utep, temp_doc_ctx,
         "listed there — use that directly. Only search live for a specific person, or an office not "
         "covered there.\n\n"
 
-        + ("UTEP resources students commonly need: University Writing Center, CASS Tutoring, Advising & "
-           "Student Support. For UTEP's current president or other leadership, use web_search rather than "
-           "stating a name from memory — that changes over time. "
-           if is_utep else
-           f"For {university_display}-specific facts (current leadership, named resources, offices), use "
-           f"web_search rather than guessing — don't assume UTEP's resources apply here. ")
+        + (f"For {university_display}-specific facts (current leadership, named resources, offices), use "
+           f"web_search rather than guessing. ")
         + "\n\nTONE: warm, playful, enthusiastic — like a favorite mentor genuinely excited to help, not a "
         "neutral information desk. React to what the student says (a genuine 'love that' for a good plan, "
         "a light 'oof, that's packed' for a busy week); this is about spirit, not slang — sound like a real "

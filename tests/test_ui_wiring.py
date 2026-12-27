@@ -2,13 +2,13 @@ import io
 
 
 
-def register(client, email="student@utep.edu"):
+def register(client, email="student@example.edu"):
     from conftest import mark_email_verified
     resp = client.post("/register", data={
         "email": email, "password": "password123",
         "first_name": "Ada", "last_name": "Lovelace",
-        "classification": "Senior", "major": "Computer Science", "university": "University of Texas at El Paso",
-        "terms_agree": "on", "research_agree": "on", "age_confirm": "on",
+        "classification": "Senior", "major": "Computer Science", "university": "Adelphi University",
+        "terms_agree": "on", "age_confirm": "on",
     })
     mark_email_verified(email)
     return resp
@@ -77,7 +77,7 @@ class TestNewUIWiring:
         resp = client.post("/update-profile", json={
             "first_name": "Ada", "last_name": "Lovelace",
             "classification": "Senior", "major": "Computer Science",
-            "university": "University of Texas at El Paso", "preferred_language": "Spanish",
+            "university": "Adelphi University", "preferred_language": "Spanish",
         })
         assert resp.status_code == 200
         r = client.get("/dashboard")

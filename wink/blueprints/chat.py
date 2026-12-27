@@ -22,11 +22,11 @@ from ..services.retrieval import embed_texts
 from ..services.practice import (generate_practice_questions, generate_practice_summary,
                                   generate_study_plan, get_due_questions, grade_quiz_answer,
                                   record_attempt, store_practice_questions)
-from ..services.research import log_answer, record_student_feedback
+from ..services.answer_log import log_answer
 from ..services.cron import cron_job
 from ..services.system_prompt import build_chat_instructions
 from ..services.campus_resources import get_resources_context_block
-from ..services.school_profile import UTEP, ensure_profile, get_profile, school_name
+from ..services.school_profile import ensure_profile, get_help, get_profile, school_name
 from ..timeutil import utcnow_naive, resolve_student_timezone, build_date_reference_block
 
 bp = Blueprint("chat", __name__)
@@ -353,14 +353,12 @@ def chat():
             university_display = (s.get("university_other_name") or "").strip() or "their university"
         else:
             university_display = student_university or "their university"
-        # Exact match: other El Paso schools must not get UTEP information.
-        is_utep = student_university.lower() == UTEP.lower()
         school = school_name(s)
         ensure_profile(school)
         cached_resources_block = get_resources_context_block(school)
         instructions = build_chat_instructions(
-            s, today, university_display, is_utep, temp_doc_ctx, cached_resources_block,
-            school_profile=get_profile(school),
+            s, today, university_display, temp_doc_ctx, cached_resources_block,
+            school_profile={**(get_profile(school) or {}), **get_help(school)},
         )
         system = [
             {"type": "text", "text": instructions},
@@ -490,7 +488,7 @@ def chat():
                         # the queries issued and the title/URL of every
                         # result — since none of that was preserved
                         # anywhere before. Without this, a web-grounded
-                        # answer's research record only says the model
+                        # answer's saved record only says the model
                         # searched the web, with no way to reconstruct
                         # which pages it actually saw; the pages
                         # themselves can change or disappear afterward,
@@ -557,7 +555,7 @@ def chat():
             reply = "".join(full_reply) or "I had trouble finding an answer — please try again."
             # Deliberately NOT storing the full answer text here — it's
             # already stored in full in both the conversations table (the
-            # live transcript) and answer_logs (research tracking, see
+            # live transcript) and answer_logs (quality review, see
             # log_answer() below). A third full copy in the events table
             # was pure storage duplication with no distinct purpose; `len`
             # is kept in case a future analytics feature wants answer-length
@@ -807,29 +805,6 @@ def grade_quiz_answer_route():
         return jsonify({"error": "Something went wrong on our end. Please try again."}), 500
 
 
-@bp.route("/rate-answer", methods=["POST"])
-@login_required
-def rate_answer():
-    try:
-        s = g.student
-        data = request.get_json() or {}
-        conversation_id = data.get("conversation_id")
-        message_index = data.get("message_index")
-        rating = data.get("rating")
-        if rating not in ("up", "down"):
-            return jsonify({"error": "rating must be 'up' or 'down'"}), 400
-        if conversation_id is None or message_index is None:
-            return jsonify({"error": "conversation_id and message_index are required"}), 400
-        log_event(s["id"], "answer_feedback", {
-            "conversation_id": conversation_id, "message_index": message_index, "rating": rating,
-        })
-        record_student_feedback(conversation_id, message_index, rating, s["id"])
-        return jsonify({"success": True})
-    except Exception as e:
-        log_error("chat.rate_answer", e)
-        return jsonify({"error": "Something went wrong on our end. Please try again."}), 500
-
-
 @bp.route("/conversations")
 @login_required
 def list_conversations():
@@ -880,7 +855,7 @@ def delete_conversation(conv_id):
     try:
         with db_cursor(commit=True) as cur:
             # Soft-delete only: this hides the conversation from the student
-            # immediately, but the row (and its research value) is kept for 3
+            # immediately, but the row is kept for 3
             # months — see purge_deleted_conversations() below for the actual
             # hard-delete after that retention window.
             cur.execute("""UPDATE conversations SET deleted_at=NOW()

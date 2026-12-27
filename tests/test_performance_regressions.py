@@ -16,13 +16,13 @@ from PIL import Image
 FIXTURES_DIR = os.path.join(os.path.dirname(__file__), "fixtures")
 
 
-def register(client, email="perf@utep.edu"):
+def register(client, email="perf@example.edu"):
     from conftest import mark_email_verified
     resp = client.post("/register", data={
         "email": email, "password": "password123",
         "first_name": "Ada", "last_name": "Lovelace",
-        "classification": "Senior", "major": "Computer Science", "university": "University of Texas at El Paso",
-        "terms_agree": "on", "research_agree": "on", "age_confirm": "on",
+        "classification": "Senior", "major": "Computer Science", "university": "Adelphi University",
+        "terms_agree": "on", "age_confirm": "on",
     })
     mark_email_verified(email)
     return resp
@@ -44,7 +44,7 @@ class TestRetrievalCandidateBounding:
         register(client)
         with app.app_context():
             conn = get_db(); cur = conn.cursor()
-            cur.execute("SELECT id FROM students WHERE email=%s", ("perf@utep.edu",))
+            cur.execute("SELECT id FROM students WHERE email=%s", ("perf@example.edu",))
             sid = cur.fetchone()["id"]
             cur.execute("INSERT INTO documents (student_id, filename, orig_name, course, size_bytes, content) "
                         "VALUES (%s, 'stress.docx', 'Stress.docx', 'CIS 3305', 1000, 'x') RETURNING id",
@@ -86,17 +86,17 @@ class TestRetrievalCandidateBounding:
             conn = get_db(); cur = conn.cursor()
             cur.execute("INSERT INTO documents (student_id, filename, orig_name, course, university, "
                         "size_bytes, content) VALUES (NULL, 'globalref.docx', 'GlobalRef.docx', 'General', "
-                        "'University of Texas at El Paso', 1000, 'x') RETURNING id")
+                        "'Adelphi University', 1000, 'x') RETURNING id")
             doc_id = cur.fetchone()["id"]
             n_chunks = config.RETRIEVAL_MAX_CANDIDATE_CHUNKS * 3
-            rows = [(doc_id, None, "University of Texas at El Paso", i,
+            rows = [(doc_id, None, "Adelphi University", i,
                      f"office hours policy chunk number {i}", None)
                     for i in range(n_chunks)]
             execute_values(cur, "INSERT INTO document_chunks (document_id, student_id, university, "
                                  "chunk_index, content, embedding) VALUES %s", rows)
             conn.commit(); cur.close()
 
-            result = get_global_chunks("University of Texas at El Paso", question="what are office hours")
+            result = get_global_chunks("Adelphi University", question="what are office hours")
             assert len(result) <= config.RETRIEVAL_MAX_CANDIDATE_CHUNKS
 
     def test_keyword_prefilter_actually_prioritizes_relevant_chunks(self, client, app):
@@ -110,10 +110,10 @@ class TestRetrievalCandidateBounding:
         import wink.config as config
         from psycopg2.extras import execute_values
 
-        register(client, email="prefilter@utep.edu")
+        register(client, email="prefilter@example.edu")
         with app.app_context():
             conn = get_db(); cur = conn.cursor()
-            cur.execute("SELECT id FROM students WHERE email=%s", ("prefilter@utep.edu",))
+            cur.execute("SELECT id FROM students WHERE email=%s", ("prefilter@example.edu",))
             sid = cur.fetchone()["id"]
             cur.execute("INSERT INTO documents (student_id, filename, orig_name, course, size_bytes, content) "
                         "VALUES (%s, 'big.docx', 'Big.docx', 'CIS 3305', 1000, 'x') RETURNING id", (sid,))
@@ -171,12 +171,12 @@ class TestGlobalDocsLazyLoading:
                 cur.execute(
                     "INSERT INTO documents (student_id, filename, orig_name, course, university, "
                     "size_bytes, content) VALUES (NULL, %s, %s, 'General', "
-                    "'University of Texas at El Paso', 1000, %s)",
+                    "'Adelphi University', 1000, %s)",
                     (f"big{i}.docx", f"BigRef{i}.docx", content),
                 )
             conn.commit(); cur.close()
 
-            total_chars, n = get_global_docs_total_chars("University of Texas at El Paso")
+            total_chars, n = get_global_docs_total_chars("Adelphi University")
             assert n == 5
             assert total_chars == len(content) * 5
             assert total_chars > config.MAX_GLOBAL_DOC_CONTEXT_CHARS, (
@@ -194,11 +194,11 @@ class TestGlobalDocsLazyLoading:
             cur.execute(
                 "INSERT INTO documents (student_id, filename, orig_name, course, university, "
                 "size_bytes, content) VALUES (NULL, 'ref.docx', 'PolicyRef.docx', 'General', "
-                "'University of Texas at El Paso', 1000, 'some content here')"
+                "'Adelphi University', 1000, 'some content here')"
             )
             conn.commit(); cur.close()
 
-            names = get_global_doc_names("University of Texas at El Paso")
+            names = get_global_doc_names("Adelphi University")
             assert names == ["PolicyRef.docx"]
 
     def test_context_building_uses_retrieval_when_over_budget_and_stays_bounded(self, app):
@@ -218,12 +218,12 @@ class TestGlobalDocsLazyLoading:
                 cur.execute(
                     "INSERT INTO documents (student_id, filename, orig_name, course, university, "
                     "size_bytes, content) VALUES (NULL, %s, %s, 'General', "
-                    "'University of Texas at El Paso', 1000, %s)",
+                    "'Adelphi University', 1000, %s)",
                     (f"big{i}.docx", f"BigRef{i}.docx", content),
                 )
             conn.commit(); cur.close()
 
-            ctx = build_global_doc_context("University of Texas at El Paso",
+            ctx = build_global_doc_context("Adelphi University",
                                             question="what is the office hours policy")
             assert len(ctx) < 5 * len(content), (
                 "context should be bounded by retrieval, not proportional to the full stored content"
@@ -234,7 +234,7 @@ class TestGlobalDocsLazyLoading:
         from wink.services.documents import build_global_doc_context
         self._clear_global_docs(app)
         with app.app_context():
-            ctx = build_global_doc_context("University of Texas at El Paso", question="anything")
+            ctx = build_global_doc_context("Adelphi University", question="anything")
         assert "No general reference documents" in ctx
 
 
@@ -386,7 +386,7 @@ class TestPreStreamContextParallelization:
         resp = self._chat_with_fake_reply(
             client, app,
             reply_text="Per Spring2026Syllabus.docx, the essay is due Friday.",
-            question="when is the essay due", email="parallel1@utep.edu",
+            question="when is the essay due", email="parallel1@example.edu",
         )
         assert resp.status_code == 200
         assert resp.get_data(as_text=True) == "Per Spring2026Syllabus.docx, the essay is due Friday."
@@ -406,7 +406,7 @@ class TestPreStreamContextParallelization:
         resp = self._chat_with_fake_reply(
             client, app,
             reply_text="Based on MidtermStudyGuide.pdf, focus on chapters 3-5.",
-            question="what should I study", email="parallel2@utep.edu",
+            question="what should I study", email="parallel2@example.edu",
         )
         assert resp.status_code == 200
         resp.get_data()  # drains the streamed generator, which is what actually runs the DB write below — a response whose body was never read never finishes generate()

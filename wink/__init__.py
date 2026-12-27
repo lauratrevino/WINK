@@ -8,7 +8,7 @@ from flask import Flask, g, request, url_for
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from . import config, csp_hashes, extensions
-from .blueprints import admin, auth, calendar, chat, dashboard, demo, documents, grades, misc, progress, research, webhooks
+from .blueprints import admin, archive, auth, calendar, chat, dashboard, demo, documents, grades, misc, progress, quality, webhooks
 
 logger = logging.getLogger(__name__)
 
@@ -100,7 +100,7 @@ def create_app():
             response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         return response
 
-    for bp_module in (misc, auth, dashboard, documents, calendar, chat, admin, research, grades, progress, demo, webhooks):
+    for bp_module in (misc, auth, dashboard, documents, calendar, chat, admin, quality, grades, progress, demo, webhooks, archive):
         app.register_blueprint(bp_module.bp)
 
     with app.app_context():

@@ -190,66 +190,45 @@
       syncOtherField(); // in case the browser restored a previous value on reload
     })();
 
-    (function setupTermsGate() {
+    (function setupTermsStep() {
       const form = document.getElementById('register-form');
-      const overlay = document.getElementById('terms-overlay');
-      const termsCheck = document.getElementById('terms-check');
-      const agreeBtn = document.getElementById('terms-agree');
-      const cancelBtn = document.getElementById('terms-cancel');
-      if (!form || !overlay || !termsCheck || !agreeBtn) return;
+      const step = document.getElementById('terms-step');
+      const check = document.getElementById('terms-check');
+      const continueBtn = document.getElementById('terms-continue');
+      if (!form || !step || !check || !continueBtn) return;
 
-      let approved = false;
-      let submitting = false;
-      const agreeBtnDefaultText = agreeBtn.textContent;
-
-      function updateAgreeButton() {
-        if (submitting) return; // don't re-enable mid-submit
-        agreeBtn.disabled = !termsCheck.checked;
-      }
-
-      termsCheck.addEventListener('change', updateAgreeButton);
-
-      // The box unlocks once the student reaches the end of the terms.
-      const terms = document.getElementById('terms-scroll');
-      const hint = document.getElementById('terms-hint');
-      function checkRead() {
-        if (!terms.clientHeight) return;
-        if (terms.scrollTop + terms.clientHeight >= terms.scrollHeight - 8) {
-          termsCheck.disabled = false;
-          if (hint) hint.hidden = true;
-        }
-      }
-      if (terms) {
-        termsCheck.disabled = true;
-        terms.addEventListener('scroll', checkRead);
-        form.addEventListener('submit', function() { setTimeout(checkRead, 0); });
-      }
-
-      form.addEventListener('submit', function(e) {
-        if (approved) return;
-        e.preventDefault();
-        if (!form.reportValidity()) return;
-        overlay.classList.add('open');
-        termsCheck.focus();
+      // Step 1 is the agreement; the form appears after Continue. Without
+      // JavaScript both show together and the server still checks the box.
+      form.hidden = true;
+      continueBtn.hidden = false;
+      continueBtn.disabled = !check.checked;
+      check.addEventListener('change', function() { continueBtn.disabled = !check.checked; });
+      continueBtn.addEventListener('click', function() {
+        step.hidden = true;
+        form.hidden = false;
+        document.getElementById('first_name').focus();
       });
 
-      agreeBtn.addEventListener('click', function() {
-        if (submitting) return; // guard against double-clicks firing two submissions
-        if (!termsCheck.checked) return;
+      const submitBtn = form.querySelector('button[type="submit"]');
+      const submitText = submitBtn.textContent;
+      let submitting = false;
 
+      function reset() {
+        submitting = false;
+        submitBtn.disabled = false;
+        submitBtn.textContent = submitText;
+      }
+
+      // Sent with fetch so the "check your email" message can show here
+      // before moving on to the Documents page.
+      form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        if (submitting) return; // no double submissions
         submitting = true;
-        approved = true;
-        agreeBtn.disabled = true;
-        agreeBtn.textContent = 'Creating your account…';
-        overlay.classList.remove('open');
-
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Creating your account…';
         const verifyMsg = document.getElementById('verify-email-msg');
 
-        // Submitted via fetch (not a plain form POST/redirect) so we can show
-        // the "check your email to verify" confirmation right here, then move
-        // to the Documents page ourselves — instead of a full-page navigation
-        // that can flash an intermediate page while the browser follows the
-        // server's redirect chain.
         fetch(form.action, {
           method: 'POST',
           headers: { 'X-Requested-With': 'XMLHttpRequest' },
@@ -272,30 +251,11 @@
             throw new Error((result.data && result.data.error) || 'Something went wrong submitting your information. Please try again.');
           })
           .catch(function(err) {
-            submitting = false;
-            approved = false;
-            agreeBtn.disabled = false;
-            agreeBtn.textContent = agreeBtnDefaultText;
+            reset();
             alert(err.message || 'Something went wrong submitting your information. Please try again, or use a different browser if this keeps happening.');
           });
 
-        // Safety net: if the page hasn't navigated away within a few
-        // seconds (e.g. a network stall), restore the button instead of
-        // leaving the student staring at a permanently disabled,
-        // "Creating your account…" button with no way to retry.
-        setTimeout(function() {
-          if (submitting) {
-            submitting = false;
-            approved = false;
-            agreeBtn.disabled = !termsCheck.checked;
-            agreeBtn.textContent = agreeBtnDefaultText;
-          }
-        }, 8000);
-      });
-
-      cancelBtn.addEventListener('click', function() {
-        overlay.classList.remove('open');
+        // Safety net for a network stall: give the button back.
+        setTimeout(function() { if (submitting) reset(); }, 8000);
       });
     })();
-
-  

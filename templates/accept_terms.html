@@ -41,17 +41,14 @@
       <div class="at-head">
         <span class="at-kicker">My WINK</span>
         <h1>Welcome to My WINK</h1>
-        <p>Please review the My WINK terms below, including how usage data is collected, and accept them to continue.</p>
-      </div>
-      <div class="terms-scroll">
-{% include "_beta_terms_summary.html" %}
+        <p>Please accept the terms to continue.</p>
       </div>
       <div class="at-foot">
         <form method="POST" action="/accept-terms" id="accept-form">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <label class="at-check">
             <input type="checkbox" name="terms_agree" id="at-agree">
-            <span><strong>I have read and agree to the My WINK Terms of Service and Privacy Policy, including the data collection described above.</strong></span>
+            <span>I agree to the <a href="/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span>
           </label>
           {% if error %}<div class="at-error">{{ error }}</div>{% endif %}
           <div class="at-actions">

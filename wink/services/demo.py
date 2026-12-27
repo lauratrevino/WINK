@@ -122,7 +122,7 @@ def purge_demo_data_before_today(cur):
     admin-triggered cleanup -- unlike end_demo_session()/purge_expired
     above, which deliberately keep demo data forever for Analytics, this
     exists because the accumulated history of a developer's own repeated
-    demo testing skews the Demo tab's aggregate stats once real pilot
+    demo testing skews the Demo tab's aggregate stats once real student
     data starts coming in, and there's no other way to clear that out.
 
     Three groups of rows need handling, because demo data doesn't all

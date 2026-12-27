@@ -14,12 +14,15 @@ def _student(cur, email, university, other=None):
 def test_theme_follows_registered_school(app, client, monkeypatch):
     monkeypatch.setattr(misc, "ensure_profile", lambda name: None)
     with app.app_context(), db_cursor(commit=True) as cur:
-        utep = _student(cur, "u@x.edu", sp.UTEP)
+        first = _student(cur, "u@x.edu", "Alpha University")
         other = _student(cur, "o@x.edu", "Other", "Sample College")
+        cur.execute("""INSERT INTO school_profiles(university, primary_color, accent_color, city, state)
+                       VALUES('alpha university','#002855','#FF8200','Alphaville','OH')
+                       ON CONFLICT (university) DO NOTHING""")
         cur.execute("""INSERT INTO school_profiles(university, primary_color, accent_color, city, state, domain)
                        VALUES('sample college','#FFCC00','#006633','Springfield','IL','sample.edu')
                        ON CONFLICT (university) DO NOTHING""")
-    for sid, expected in ((utep, "El Paso, TX"), (other, "Sample College, Springfield, IL")):
+    for sid, expected in ((first, "Alphaville, OH"), (other, "Sample College, Springfield, IL")):
         with client.session_transaction() as s:
             s["sid"] = sid
         css = client.get("/theme.css").get_data(as_text=True)
@@ -39,9 +42,9 @@ def test_bad_values_never_reach_css():
 
 def test_prompt_limits_to_school():
     s = {"first_name": "A", "last_name": "B", "classification": "Freshman", "major": "CS"}
-    text = build_chat_instructions(s, "2026-12-26", "El Paso Community College", False, "",
-                                   school_profile={"city": "El Paso", "state": "TX", "domain": "epcc.edu"})
-    assert "SCHOOL BOUNDARY" in text and "epcc.edu" in text and "UTEP's Counseling" not in text
+    text = build_chat_instructions(s, "2026-12-26", "Sample College", "",
+                                   school_profile={"city": "Springfield", "state": "IL", "domain": "sample.edu"})
+    assert "SCHOOL BOUNDARY" in text and "sample.edu" in text
     assert "{university_display}" not in text
 
 

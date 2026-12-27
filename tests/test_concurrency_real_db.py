@@ -73,12 +73,12 @@ def test_many_concurrent_slow_chats_dont_starve_a_small_pool(app, client, monkey
     authed_clients = []
     for i in range(N):
         c = app.test_client()
-        email = f"loadtest{i}@utep.edu"
+        email = f"loadtest{i}@example.edu"
         r = c.post("/register", data={
             "email": email, "password": "password123",
             "first_name": "Load", "last_name": f"Test{i}",
-            "classification": "Senior", "major": "Computer Science", "university": "University of Texas at El Paso",
-            "terms_agree": "on", "research_agree": "on", "age_confirm": "on",
+            "classification": "Senior", "major": "Computer Science", "university": "Adelphi University",
+            "terms_agree": "on", "age_confirm": "on",
         })
         assert r.status_code == 302
         mark_email_verified(email)
@@ -132,8 +132,8 @@ def test_concurrent_password_reset_with_same_token_only_succeeds_once(app, monke
     with app.app_context():
         conn = get_db(); cur = conn.cursor()
         cur.execute("""INSERT INTO students(email,password_hash,first_name,last_name,classification,major,university)
-                       VALUES('racetest@utep.edu','oldhash','Race','Test','Senior','Computer Science',
-                       'University of Texas at El Paso') RETURNING id""")
+                       VALUES('racetest@example.edu','oldhash','Race','Test','Senior','Computer Science',
+                       'Adelphi University') RETURNING id""")
         sid = cur.fetchone()["id"]
         raw_token = secrets_mod.token_urlsafe(32)
         token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
@@ -188,8 +188,8 @@ def test_concurrent_mfa_backup_code_use_only_succeeds_once(app):
         conn = get_db(); cur = conn.cursor()
         cur.execute("""INSERT INTO students(email,password_hash,first_name,last_name,classification,major,university,
                        mfa_enabled, mfa_secret, mfa_backup_codes)
-                       VALUES('mfaracetest@utep.edu',%s,'MFA','Race','Senior','Computer Science',
-                       'University of Texas at El Paso', TRUE, %s, %s) RETURNING id""",
+                       VALUES('mfaracetest@example.edu',%s,'MFA','Race','Senior','Computer Science',
+                       'Adelphi University', TRUE, %s, %s) RETURNING id""",
                     (generate_password_hash("password123"), pyotp.random_base32(),
                      json.dumps([generate_password_hash(plain_code)])))
         conn.commit(); cur.close()
@@ -199,7 +199,7 @@ def test_concurrent_mfa_backup_code_use_only_succeeds_once(app):
 
     def attempt_verify():
         c = app.test_client()
-        c.post("/login", data={"email": "mfaracetest@utep.edu", "password": "password123"})
+        c.post("/login", data={"email": "mfaracetest@example.edu", "password": "password123"})
         resp = c.post("/mfa/verify", data={"code": plain_code}, follow_redirects=False)
         with lock:
             results.append("success" if resp.headers.get("Location", "").endswith("dashboard") else "rejected")
@@ -218,7 +218,7 @@ def test_concurrent_mfa_backup_code_use_only_succeeds_once(app):
 
     with app.app_context():
         conn = get_db(); cur = conn.cursor()
-        cur.execute("SELECT mfa_backup_codes FROM students WHERE email='mfaracetest@utep.edu'")
+        cur.execute("SELECT mfa_backup_codes FROM students WHERE email='mfaracetest@example.edu'")
         remaining = json.loads(cur.fetchone()["mfa_backup_codes"])
         assert remaining == [], f"backup code should be fully consumed, but {len(remaining)} remain"
         cur.close()

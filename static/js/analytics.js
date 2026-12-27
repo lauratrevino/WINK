@@ -8,12 +8,12 @@
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
       document.getElementById('tab-' + name).classList.add('active');
 
-      // The top stats-row is a pilot-wide summary (Total Registered, Est. AI
-      // Cost (Pilot), etc.) and previously stayed on screen no matter which
+      // The top stats-row is a site-wide summary (Total Registered, Est. AI
+      // Cost, etc.) and previously stayed on screen no matter which
       // tab was active -- so switching to the Demo tab still showed the same
-      // "Est. AI Cost (Pilot)" figure sitting above the Demo tab's own,
+      // "Est. AI Cost" figure sitting above the Demo tab's own,
       // differently-scoped "Est. Cost" mini-stat, which read as if the two
-      // tabs were showing identical numbers. Hide the pilot-wide banner
+      // tabs were showing identical numbers. Hide the site-wide banner
       // while viewing Demo data so only the Demo tab's own demo-scoped
       // stats (with their own, genuinely different Est. Cost figure) are
       // visible there.
@@ -203,7 +203,7 @@
           `for ${email} is erased, along with their conversations, documents, deadlines, ` +
           `grades, and activity data. Only use this for test/junk accounts so the email ` +
           `can be reused to register — never for a real student (use Anonymize ` +
-          `for those, to honor the data retention consent they agreed to).`,
+          `for those, to honor the data retention terms they agreed to).`,
         confirmLabel: 'Continue',
         danger: true
       });
@@ -348,7 +348,6 @@
         renderHeatmap(d.usage_heatmap);
         renderDeadlineSpikes(d.deadline_spikes);
         renderUploadMix(d.upload_mix);
-        renderAnswerFeedback(d.answer_feedback);
         renderCommonQuestions(d.common_questions);
         renderStaleDocs(d.stale_global_docs);
 
@@ -501,7 +500,7 @@
         x = await res.json();
         if (!res.ok || x.error) throw new Error(x.error || 'Could not load');
       } catch (e) {
-        ['check-on','ins-adoption','ins-topics','ins-practice','ins-cost','ins-review'].forEach(id => {
+        ['check-on','ins-adoption','ins-topics','ins-practice','ins-cost'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.innerHTML = `<div class="demo-convo-error">${escapeHtml(e.message)}</div>`;
         });
@@ -562,22 +561,7 @@
           <td>$${p.per_semester.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`).join('')}</tbody></table>
         <p class="tbp-note">Assumes future students use WINK the way current students do, at current model prices. AI cost only; hosting and email are separate.</p>`;
 
-      // Answers to review
-      const fb = x.feedback_totals || {};
-      document.getElementById('ins-review-note').textContent = `${fb.down || 0} 👎 and ${fb.up || 0} 👍 so far`;
-      const rv = document.getElementById('ins-review');
-      rv.innerHTML = x.answers_to_review.length ? x.answers_to_review.map(a => `
-        <details class="tbp-session">
-          <summary><span>${escapeHtml((a.question || '').slice(0, 110))}${(a.question || '').length > 110 ? '…' : ''}</span>
-            <span class="tbp-session-total">${escapeHtml(a.first_name)} ${escapeHtml(a.last_name)} · ${escapeHtml(a.ts)}</span></summary>
-          <div class="ins-review-body">
-            <div class="demo-convo-question"><strong>Question:</strong> ${escapeHtml(a.question || '')}</div>
-            <div class="demo-convo-answer"><strong>WINK's answer</strong> <span class="ins-model">(${escapeHtml(a.model || '')})</span>:<br>${escapeHtml(a.answer_text || '').replace(/\n/g, '<br>')}</div>
-          </div>
-        </details>`).join('')
-        : '<div class="empty-cell">No 👎 ratings yet.</div>';
-
-      [co, ad, tp, pr, rv].forEach(el => applyPendingStyles(el));
+      [co, ad, tp, pr].forEach(el => applyPendingStyles(el));
     }
 
     // Engagement tab: one row per student with usage, time, and AI cost,
@@ -750,10 +734,6 @@
         const convos = data.conversations || [];
         const pages = data.pages || [];
 
-        const ratingBadge = r => r === 'up'
-          ? '<span class="demo-rating-up">👍 helpful</span>'
-          : r === 'down' ? '<span class="demo-rating-down">👎 not helpful</span>' : '';
-
         const pagesHtml = pages.length ? `
           <div class="demo-pages-section">
             <div class="demo-pages-title">Pages visited</div>
@@ -779,7 +759,7 @@
         }
         const convosHtml = convos.map(c => `
           <div class="demo-convo-exchange">
-            <div class="demo-convo-meta">${escapeHtml(c.ts)}${c.rating ? ' · ' + ratingBadge(c.rating) : ''}</div>
+            <div class="demo-convo-meta">${escapeHtml(c.ts)}</div>
             <div class="demo-convo-question"><strong>Student:</strong> ${escapeHtml(c.question)}</div>
             <div class="demo-convo-answer"><strong>WINK:</strong> ${escapeHtml(c.answer)}</div>
           </div>`).join('');
@@ -885,33 +865,6 @@
           <div style="font-weight:700;color:#002855;">${n}</div>
           <div style="width:50px;text-align:right;color:#55627d;font-size:12px;">${total ? Math.round(n/total*100) : 0}%</div>
         </div>`).join('');
-      applyPendingStyles(el);
-    }
-
-    function renderAnswerFeedback(feedback) {
-      const el = document.getElementById('answer-feedback-container');
-      if (!el) return;
-      if (!feedback || (feedback.up === 0 && feedback.down === 0)) {
-        el.innerHTML = '<div style="color:#55627d;font-size:13px;">No feedback recorded yet — students can rate answers with the 👍/👎 buttons in chat.</div>';
-        return;
-      }
-      const total = feedback.up + feedback.down;
-      const pct = feedback.positive_pct;
-      const rows = [
-        ['#166534', '👍 Helpful', feedback.up],
-        ['#dc2626', '👎 Not helpful', feedback.down],
-      ];
-      let html = rows.map(([color, label, n]) => `
-        <div class="upload-mix-row">
-          <div class="upload-mix-swatch" data-bg="${color}"></div>
-          <div style="flex:1;font-size:13px;color:#444;">${label}</div>
-          <div style="font-weight:700;color:#002855;">${n}</div>
-          <div style="width:50px;text-align:right;color:#55627d;font-size:12px;">${total ? Math.round(n/total*100) : 0}%</div>
-        </div>`).join('');
-      html += `<div style="margin-top:12px;padding-top:12px;border-top:1px solid #eef0f6;font-size:13px;color:#444;">
-        <strong style="color:#002855;">${pct !== null ? pct + '%' : '—'}</strong> of rated answers were marked helpful (${total} total ratings).
-      </div>`;
-      el.innerHTML = html;
       applyPendingStyles(el);
     }
 
@@ -1110,14 +1063,9 @@
       }
     }
 
-    // Default to UTEP since that's WINK's original/primary school — admins
-
     (function initGdUniversity() {
       const sel = document.getElementById('gd-university-select');
-      if (sel) {
-        sel.value = 'University of Texas at El Paso';
-        gdSelectedUniversity = sel.value;
-      }
+      if (sel) gdSelectedUniversity = sel.value;
     })();
     loadGdDocs();
     loadData();

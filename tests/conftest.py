@@ -3,7 +3,7 @@ import sys
 
 os.environ.setdefault("DATABASE_URL", "postgres://postgres:testpass@localhost/wink_test")
 os.environ.setdefault("SECRET_KEY", "test-secret-key-for-integration-testing")
-os.environ.setdefault("ADMIN_EMAIL", "admin@utep.edu")
+os.environ.setdefault("ADMIN_EMAIL", "admin@example.edu")
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 

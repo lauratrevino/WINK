@@ -28,11 +28,8 @@ from ..timeutil import utcnow_naive
 
 logger = logging.getLogger(__name__)
 
-# Resource categories maintained for every university. Names lean UTEP-
-# specific in a couple of cases (CASS is UTEP's accommodations/tutoring
-# office) since UTEP is the pilot institution; for any other university
-# the search prompt below still resolves to that school's actual
-# equivalent office rather than assuming UTEP's naming applies there.
+# Resource categories maintained for every university. The search finds each
+# school's own equivalent office, whatever that school calls it.
 KNOWN_RESOURCE_CATEGORIES = [
     ("financial_aid", "Financial Aid Office"),
     ("counseling", "Counseling and Psychological Services"),

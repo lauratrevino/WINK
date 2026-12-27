@@ -1,6 +1,6 @@
 """Analytics > Insights additions (students to check on, feature adoption,
-question topics, answers to review, practice results, cost outlook) and
-the per-student research export. Everything here covers real (non-demo)
+question topics, practice results, cost outlook) and
+the per-student usage export. Everything here covers real (non-demo)
 students only."""
 import re
 
@@ -13,7 +13,7 @@ from .analytics import (_all_page_time, _get_time_spent_by_student, _get_token_u
 INACTIVE_DAYS = 7
 
 # Keyword rules for question topics. Transparent and repeatable (the same
-# question always lands in the same topic), which matters for research;
+# question always lands in the same topic), which keeps counts consistent;
 # first matching topic wins, checked in this order.
 TOPIC_RULES = [
     ("Campus resources", r"\b(office|advis|tutor|counsel|financial aid|library|parking|registrar|"
@@ -39,11 +39,11 @@ def classify_question(q):
 
 def _real_students(cur):
     cur.execute("""SELECT id, first_name, last_name, email, classification, major, university,
-                          first_generation, research_consent, terms_version, created_at, is_active
+                          first_generation, terms_version, created_at, is_active
                    FROM students WHERE is_demo IS NOT TRUE AND is_admin IS NOT TRUE AND anonymized_at IS NULL
                    ORDER BY id""")
-    # Admin accounts (you) aren't study participants, so they're left out
-    # of check-ins, adoption numbers, and the research export.
+    # Admin accounts (you) aren't students, so they're left out
+    # of check-ins, adoption numbers, and the usage export.
     return [dict(r) for r in cur.fetchall()
             if (r["email"] or "").lower() not in config.ADMIN_EMAILS]
 
@@ -154,18 +154,6 @@ def get_insights_extra(cur):
     topics = sorted(({"topic": k, "n": v, "pct": round(100 * v / total_q) if total_q else 0}
                      for k, v in topic_counts.items()), key=lambda x: -x["n"])
 
-    # ---- 5. answers to review (thumbs down) ----
-    cur.execute("""SELECT a.id, a.question, a.answer_text, a.model, a.faculty_rating,
-                          to_char(a.created_at, 'Mon DD, YYYY') AS ts, s.first_name, s.last_name
-                   FROM answer_logs a JOIN students s ON s.id = a.student_id
-                   WHERE s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE AND a.student_feedback = 'down'
-                   ORDER BY a.created_at DESC LIMIT 100""")
-    review = [dict(r) for r in cur.fetchall()]
-    cur.execute("""SELECT COUNT(*) FILTER (WHERE student_feedback = 'up') AS up,
-                          COUNT(*) FILTER (WHERE student_feedback = 'down') AS down
-                   FROM answer_logs a JOIN students s ON s.id = a.student_id WHERE s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE""")
-    fb = dict(cur.fetchone())
-
     # ---- 7. practice results by course ----
     cur.execute("""SELECT e.payload, e.created_at FROM events e JOIN students s ON s.id = e.student_id
                    WHERE s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE AND e.event_type = 'practice_attempt'
@@ -213,14 +201,13 @@ def get_insights_extra(cur):
     }
 
     return {"check_on": check_on, "adoption": adoption, "topics": topics, "topic_total": total_q,
-            "answers_to_review": review, "feedback_totals": fb, "practice_by_course": practice,
+            "practice_by_course": practice,
             "cost_outlook": cost}
 
 
 def get_export_rows(cur, anonymize=True):
     """One row per real student for the engagement export (CSV). Every
-    student is included; the research_consent column shows who agreed to
-    research use, so declined rows can be filtered out for analysis."""
+    student is included."""
     students = _real_students(cur)
     time_spent = _get_time_spent_by_student(cur)
     usage = _get_token_usage_by_student(cur)
@@ -249,7 +236,7 @@ def get_export_rows(cur, anonymize=True):
         u = usage.get(sid, {"tokens": 0, "cost_usd": 0.0})
         row = {}
         if anonymize:
-            row["participant"] = f"P{i:03d}"
+            row["student_code"] = f"P{i:03d}"
         else:
             row["student_id"] = sid
             row["first_name"] = s["first_name"]

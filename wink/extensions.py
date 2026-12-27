@@ -254,9 +254,6 @@ def init_db():
         cur.execute("ALTER TABLE students ADD COLUMN IF NOT EXISTS preferred_language TEXT DEFAULT ''")
         cur.execute("ALTER TABLE students ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMP")
         cur.execute("ALTER TABLE students ADD COLUMN IF NOT EXISTS terms_version TEXT")
-        cur.execute("ALTER TABLE students ADD COLUMN IF NOT EXISTS research_consent BOOLEAN DEFAULT FALSE")
-        cur.execute("ALTER TABLE students ADD COLUMN IF NOT EXISTS research_consent_at TIMESTAMP")
-        cur.execute("ALTER TABLE students ADD COLUMN IF NOT EXISTS research_consent_version TEXT")
         cur.execute("ALTER TABLE students ADD COLUMN IF NOT EXISTS account_deleted_at TIMESTAMP")
         # first_generation is also defined by an Alembic migration; mirrored
         # here too so a fresh database relying on init_db() alone (a new
@@ -279,8 +276,7 @@ def init_db():
         cur.execute("ALTER TABLE students ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMP")
         # Admin authorization is otherwise just "does the logged-in
         # email match ADMIN_EMAIL" — a single password is the entire
-        # barrier between anyone and full access to (anonymized, but
-        # still real) student research data. MFA closes the specific
+        # barrier between anyone and full access to real student data. MFA closes the specific
         # gap that matters: if that one password is ever phished,
         # guessed, or reused from a breached site, this is the second
         # factor standing in the way.
@@ -566,6 +562,20 @@ def init_db():
                 attempted_at TIMESTAMP NOT NULL DEFAULT NOW()
             )
         """)
+
+        for column in ("crisis_name", "crisis_phone", "crisis_source", "map_url", "crisis_removed"):
+            cur.execute(f"ALTER TABLE school_profiles ADD COLUMN IF NOT EXISTS {column} TEXT NOT NULL DEFAULT ''")
+        cur.execute("ALTER TABLE school_profiles ADD COLUMN IF NOT EXISTS help_checked_at TIMESTAMP")
+
+        cur.execute("""CREATE TABLE IF NOT EXISTS lti_states (
+            state TEXT PRIMARY KEY, nonce TEXT NOT NULL, issuer TEXT NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT NOW())""")
+        cur.execute("""CREATE TABLE IF NOT EXISTS lti_links (
+            issuer TEXT NOT NULL, deployment_id TEXT NOT NULL, subject TEXT NOT NULL,
+            student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+            created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+            PRIMARY KEY (issuer, deployment_id, subject))""")
+        cur.execute("CREATE TABLE IF NOT EXISTS lti_key (id INTEGER PRIMARY KEY, private_pem TEXT NOT NULL)")
 
         conn.commit(); cur.close()
         logger.info("DB initialized OK.")

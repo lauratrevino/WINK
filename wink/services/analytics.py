@@ -707,18 +707,6 @@ def compute_engagement_insights(cur):
     )
 
     cur.execute("""
-        SELECT (e.payload::json->>'rating') as rating, COUNT(*) as n
-        FROM events e JOIN students s ON s.id = e.student_id
-        WHERE e.event_type='answer_feedback' AND s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE
-        GROUP BY (e.payload::json->>'rating')""")
-    counts = {r["rating"]: r["n"] for r in cur.fetchall()}
-    up, down = counts.get("up", 0), counts.get("down", 0)
-    out["answer_feedback"] = {
-        "up": up, "down": down,
-        "positive_pct": round(up / (up + down) * 100, 1) if (up + down) else None,
-    }
-
-    cur.execute("""
         SELECT (e.payload::json->>'q') as question, COUNT(*) as n, COUNT(DISTINCT e.student_id) as n_students
         FROM events e JOIN students s ON s.id = e.student_id
         WHERE e.event_type = 'question_asked'
@@ -755,7 +743,7 @@ def _anonymize_student_sql(cur, student_id):
     code = secrets.token_hex(6)
     cur.execute("""UPDATE students SET first_name=%s, last_name=%s, email=%s,
                    password_hash=%s, anonymized_at=NOW() WHERE id=%s""",
-                ("Anonymized", f"Participant-{code}", f"anon-{code}@anonymized.wink",
+                ("Anonymized", f"Student-{code}", f"anon-{code}@anonymized.wink",
                  generate_password_hash(secrets.token_hex(32)), student_id))
     # Scrub any email address left behind in this student's own event
     # payloads (from before email-in-events was stopped).
@@ -770,7 +758,7 @@ def _anonymize_student_sql(cur, student_id):
                     (f"anon-{code}@anonymized.wink", original_email))
         cur.execute("""UPDATE email_suppressions SET email=%s WHERE lower(email)=lower(%s)""",
                     (f"anon-{code}@anonymized.wink", original_email))
-    return f"Participant-{code}"
+    return f"Student-{code}"
 
 
 def anonymize_student_record(student_id):
@@ -790,7 +778,7 @@ def anonymize_student_record(student_id):
     row and would otherwise keep the original address forever). It does
     NOT search conversation text or document content for a name a student
     may have typed themselves (e.g. "hi, I'm Jane") — that content stays
-    as uploaded/written, since altering it would corrupt the research
+    as uploaded/written, since altering it would corrupt the saved
     record it exists to preserve.
 
     This function manages its own connection/commit — fine for the
@@ -800,7 +788,7 @@ def anonymize_student_record(student_id):
     auth.py), use _anonymize_student_sql() directly on your own cursor
     instead of this wrapper.
 
-    Returns the new opaque label (e.g. "Participant-a1b2c3") on success,
+    Returns the new opaque label (e.g. "Student-a1b2c3") on success,
     or None if the student wasn't found or was already anonymized.
     """
     if not config.DB_URL:

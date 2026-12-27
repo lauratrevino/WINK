@@ -24,7 +24,7 @@
     // never new Date().toISOString() — toISOString() converts to UTC first,
     // which silently shows tomorrow's date (and highlights the wrong day as
     // "today") for any student west of UTC once it's already past midnight
-    // UTC but still today locally — true for El Paso/Mountain time for
+    // UTC but still today locally — true for Mountain time for
     // several hours every single evening.
     function localTodayStr() {
       const n = new Date();

@@ -1,6 +1,6 @@
-{# The full Terms of Service: shown on /terms, in the registration pop-up
-   and on the accept-updated-terms page, so all three always match. #}
-      <p>These Terms of Service govern access to and use of My WINK. By creating an account, accessing My WINK, or using its services, you agree to these Terms and the <a class="inline" href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+{# The full Terms of Service: shown on /terms, which registration and the
+   accept-updated-terms page link to. #}
+      <p>These Terms of Service govern access to and use of My WINK. By creating an account, accessing My WINK, or using its services, you agree to these Terms and the <a class="inline" href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>. My WINK is for college students age 18 or older.</p>
 
       <h3>1. About My WINK</h3>
       <p>My WINK is a free, AI-powered academic support platform. It is provided free of charge. Features may be added, changed, or removed, and the service may occasionally be unavailable.</p>
@@ -12,20 +12,44 @@
       <p>Using My WINK is optional. Using it, not using it, or deleting your account has no effect on your grades or your standing in any course.</p>
 
       <h3>4. What Data Is Collected</h3>
-        <div class="terms-data-box">
-          <strong>My WINK collects and stores information about how you use it, including:</strong>
-          <ul>
-            <li>Account and profile information you provide</li>
-            <li>Course information and files you upload</li>
-            <li>Questions and messages you send, and WINK's responses</li>
-            <li>Information you enter into WINK's features</li>
-            <li>Usage information, such as pages visited, time spent, and features used</li>
-          </ul>
-        </div>
-        <p>This information is used to run WINK, to find and fix problems and improve it, and to demonstrate how WINK is used (for example, to universities, funders, or partners). Anything shared outside WINK is combined or de-identified so no individual student can be identified, and your conversations are never shared in a way that identifies you without your written permission.</p>
-        <p>WINK uses a few outside providers only to operate: Render (hosting), Anthropic (AI answers; it does not train on WINK data), Voyage AI (document search), and Amazon Web Services (email). Your information is never sold or used for advertising.</p>
+      <div class="terms-data-box">
+        <strong>My WINK collects and stores:</strong>
+        <ul>
+          <li><strong>Account information:</strong> your name, email address, and password (stored only as a secure hash, never in plain text).</li>
+          <li><strong>Profile:</strong> school or organization, classification, major, first-generation status, preferred reply language, time zone, your confirmation that you are 18 or older, and when you accepted these Terms.</li>
+          <li><strong>Uploaded files:</strong> syllabi, calendars, assignments, and other files you upload, and the text read from them.</li>
+          <li><strong>Chats:</strong> the questions and messages you send, WINK's responses, and the parts of your documents used to answer them.</li>
+          <li><strong>Features:</strong> courses, deadlines, personal calendar items, completed tasks, course colors, grade weights, practice questions and results, and study plans.</li>
+          <li><strong>Reports:</strong> problem reports and any feedback you send.</li>
+          <li><strong>Usage information:</strong> sign-ins, pages visited, time spent, features used, and the amount of AI processing used.</li>
+          <li><strong>Security information:</strong> your network (IP) address, used to limit repeated or abusive requests.</li>
+          <li><strong>Email delivery:</strong> whether an email to you bounced or was marked as spam.</li>
+          <li><strong>Blackboard:</strong> if you open WINK from Blackboard, the ID Blackboard sends for you, so you can sign in.</li>
+        </ul>
+        <p>Scores you type into the grade calculator, your text size, and your voice choice are saved in your own browser.</p>
+      </div>
 
-      <p>See the <a class="inline" href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> for full details.</p>
+      <h3>How Your Information Is Used</h3>
+      <ul>
+        <li>To provide WINK: answer your questions, read your course materials, track deadlines, and show your progress.</li>
+        <li>To find and fix problems and improve WINK.</li>
+        <li>To demonstrate how WINK is used, for example to universities, funders, or partners. Anything shared outside WINK is combined or de-identified so no individual student can be identified, and your conversations are never shared in a way that identifies you without your written permission.</li>
+        <li>To send account and academic email: verification, password reset, deadline reminders, and a weekly summary. No marketing email is sent.</li>
+      </ul>
+
+      <h3>Outside Services</h3>
+      <p>Your information is never sold or used for advertising. These services are used to run WINK:</p>
+      <ul>
+        <li>Render hosts the website and database.</li>
+        <li>Anthropic creates the AI answers from your questions and relevant course material. It does not train its models on WINK data.</li>
+        <li>Voyage AI processes excerpts of uploaded documents to find relevant material.</li>
+        <li>Amazon Web Services delivers email.</li>
+        <li>If you use voice input, your browser may send the audio to its maker (such as Google or Apple) to turn it into text.</li>
+        <li>When an answer shows a map or a topic summary, your browser contacts Google Maps or Wikipedia.</li>
+      </ul>
+
+      <h3>Security, Retention, and Deletion</h3>
+      <p>WINK uses safeguards such as hashed passwords and encrypted connections, but no internet service can guarantee absolute security. Your data is kept while your account is active. Conversations you delete are permanently removed after 3 months. To ask about your data or ask for it to be deleted, email <a class="inline" href="mailto:{{ support_email }}">{{ support_email }}</a>.</p>
 
       <h3>5. Reporting Problems</h3>
       <p>If something does not work or an answer is wrong, please tell us with Report a Problem inside WINK, or email <a class="inline" href="mailto:{{ support_email }}">{{ support_email }}</a>.</p>

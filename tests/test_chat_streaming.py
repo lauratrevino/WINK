@@ -6,13 +6,13 @@ call, exactly as before this change, sent as a single final chunk."""
 import re
 
 
-def register(client, email="student@utep.edu"):
+def register(client, email="student@example.edu"):
     from conftest import mark_email_verified
     resp = client.post("/register", data={
         "email": email, "password": "password123",
         "first_name": "Ada", "last_name": "Lovelace",
-        "classification": "Senior", "major": "Computer Science", "university": "University of Texas at El Paso",
-        "terms_agree": "on", "research_agree": "on", "age_confirm": "on",
+        "classification": "Senior", "major": "Computer Science", "university": "Adelphi University",
+        "terms_agree": "on", "age_confirm": "on",
     })
     mark_email_verified(email)
     return resp
@@ -146,7 +146,7 @@ class TestChatStreaming:
         assert chunks == ["The answer is 42."], f"narration leaked or answer altered: {chunks}"
         assert "Let me check" not in "".join(chunks)
 
-    def test_search_provenance_still_recorded_for_research(self, client, app, monkeypatch):
+    def test_search_provenance_still_recorded_in_answer_log(self, client, app, monkeypatch):
         import wink.blueprints.chat as chat_module
         import wink.config as config
         from wink.extensions import get_db

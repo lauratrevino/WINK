@@ -128,12 +128,12 @@ class TestExpiredDemoAccessDoesNotDestroyData:
 def _register_admin(client):
     from conftest import mark_email_verified
     client.post("/register", data={
-        "email": "admin@utep.edu", "password": "password123",
+        "email": "admin@example.edu", "password": "password123",
         "first_name": "Ada", "last_name": "Lovelace", "classification": "Senior",
-        "major": "Computer Science", "university": "University of Texas at El Paso",
-        "terms_agree": "on", "research_agree": "on", "age_confirm": "on",
+        "major": "Computer Science", "university": "Adelphi University",
+        "terms_agree": "on", "age_confirm": "on",
     }, follow_redirects=False)
-    mark_email_verified("admin@utep.edu")
+    mark_email_verified("admin@example.edu")
 
 
 def _backdate(sid, days):
@@ -149,12 +149,12 @@ class TestPurgeOldDemoData:
     def test_non_admin_cannot_purge(self, client):
         from conftest import mark_email_verified
         client.post("/register", data={
-            "email": "notadmin@utep.edu", "password": "password123",
+            "email": "notadmin@example.edu", "password": "password123",
             "first_name": "Ada", "last_name": "Lovelace", "classification": "Senior",
-            "major": "Computer Science", "university": "University of Texas at El Paso",
-            "terms_agree": "on", "research_agree": "on", "age_confirm": "on",
+            "major": "Computer Science", "university": "Adelphi University",
+            "terms_agree": "on", "age_confirm": "on",
         }, follow_redirects=False)
-        mark_email_verified("notadmin@utep.edu")
+        mark_email_verified("notadmin@example.edu")
         resp = client.post("/purge-old-demo-data", json={"confirm": "PURGE"})
         assert resp.status_code == 403
 
@@ -219,6 +219,6 @@ class TestPurgeOldDemoData:
         cur.execute("SELECT COUNT(*) as n FROM demo_sessions WHERE student_id=%s", (today_sid,))
         assert cur.fetchone()["n"] == 1, "today's own demo_sessions row must survive the purge"
 
-        cur.execute("SELECT id FROM students WHERE email='admin@utep.edu' AND is_demo IS NOT TRUE")
+        cur.execute("SELECT id FROM students WHERE email='admin@example.edu' AND is_demo IS NOT TRUE")
         assert cur.fetchone() is not None, "the real admin account must never be touched by a demo purge"
         cur.close(); conn.close()

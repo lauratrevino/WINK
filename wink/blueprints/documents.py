@@ -222,7 +222,7 @@ def upload_file():
         # Deadline extraction is an Anthropic API call (frequently several
         # seconds) — previously ran inline, meaning every single-document
         # upload held its gunicorn worker thread (and its checked-out DB
-        # connection) hostage for that whole call. Fine at pilot volume;
+        # connection) hostage for that whole call. Fine at low volume;
         # at thousands of concurrent uploads that's exactly the kind of
         # thing that exhausts worker threads/DB pool slots under load. The
         # document itself is already fully saved and usable by the time

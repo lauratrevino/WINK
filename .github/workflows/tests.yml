@@ -35,7 +35,7 @@ jobs:
     env:
       DATABASE_URL: postgres://postgres:testpass@localhost:5432/wink_test
       SECRET_KEY: ci-test-secret-key-not-used-anywhere-real
-      ADMIN_EMAIL: admin@utep.edu
+      ADMIN_EMAIL: admin@example.edu
 
     steps:
       - uses: actions/checkout@v4

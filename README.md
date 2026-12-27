@@ -1,116 +1,91 @@
-# WINK — What I Need to Know
+# WINK: What I Need to Know
 
-[![Tests](https://github.com/lauratrevino/WINK-temp/actions/workflows/tests.yml/badge.svg)](https://github.com/lauratrevino/WINK-temp/actions/workflows/tests.yml)
+WINK is an AI academic coach for college students. Students upload their own course materials (syllabi, calendars, assignments, notes) and WINK answers questions about them, tracks deadlines, creates practice questions and helps with grade calculations.
 
-WINK is an AI-powered academic support platform for college students. Students upload their own course materials (syllabi, calendars, assignment instructions, notes) and WINK answers questions, tracks deadlines, generates practice questions, and helps with grade calculations — all grounded in what they've actually uploaded, not generic knowledge.
+Created by Dr. Laura L. Trevino. Website: https://mywink.ai
 
-WINK was created by Dr. Laura L. Trevino at the University of Texas at El Paso as part of a research pilot studying how AI can support student success during the first year of college.
+## Features
 
-## What it does
+- **Ask WINK:** chat about course material, with maps, images and diagrams where helpful. Conversations can be exported or shared by read-only link.
+- **Deadlines and calendar:** dates are pulled from uploaded files and can be confirmed, corrected or dismissed. Reminder emails are available.
+- **Practice:** flashcards, review questions, quizzes and study plans.
+- **Grade calculator:** grading weights from a syllabus and what is needed to reach a target.
+- **Progress and Wrapped:** a student's own study habits.
+- **School theming:** colors and campus information for the student's school.
+- **Demo:** sample courses without an account.
+- **Blackboard sign-in (LTI 1.3):** built, not yet tested with a live school.
+- **Admin tools:** analytics, answer review, health checks, problem reports, archive and erase.
 
-- **Chat** — Ask questions about course material, with rich responses: embedded maps, photos, and diagrams (Mermaid) render inline where they help. The AI names the specific uploaded document it drew from; conversations are saved, exportable, and shareable via a read-only link.
-- **Deadlines & Calendar** — Automatically extracts deadlines from uploaded documents, with a full calendar view, conflict detection, and reminder emails. Every date the AI discusses is labeled with a precomputed weekday and relative-day description, so it's never left to work that out on its own.
-- **Practice & Assessment** — Generates study materials, flashcards, and quizzes from course material; an Assessment Quiz mode checks current knowledge and builds a personalized study plan.
-- **Grade Calculator** — Pulls grading breakdowns from an uploaded syllabus and calculates what's needed on remaining work.
-- **Progress & Wrapped** — Personal engagement stats and a semester-in-review page.
-- **Admin tools** — Analytics dashboard, per-student research view, a live health/diagnostics page, and a research-data export pipeline (raw + faculty-rated) for studying answer accuracy.
+## Technology
 
-## Tech stack
+Python 3.11, Flask 3, PostgreSQL, Gunicorn and Docker. Anthropic Claude for AI answers. Voyage AI for document search (optional, falls back to TF-IDF). Amazon SES for email. Jinja2 templates and plain JavaScript with no build step.
 
-- **Backend:** Flask 3, PostgreSQL (via `psycopg2`, connection-pooled)
-- **AI:** Anthropic Claude for chat/generation; Voyage AI for semantic document search (optional — falls back to TF-IDF via scikit-learn if not configured)
-- **Document parsing:** `pypdf`, `python-docx`, `python-pptx`, `openpyxl`, `pytesseract` (OCR)
-- **Email:** Amazon SES via SMTP, with SNS-based bounce/complaint handling
-- **Frontend:** Server-rendered Jinja2 templates, vanilla JS (no framework/build step)
-- **Security:** Hash-based Content-Security-Policy (no `unsafe-inline`), CSRF protection, DB-backed rate limiting keyed by IP+account, hashed password-reset tokens, TOTP two-factor authentication for admin access
-- **Tests:** `pytest`, run against a real PostgreSQL database (not mocked) — 148 tests covering registration, document upload/parsing, chat, retrieval ranking, spaced repetition, concurrency, CSP correctness, resource-bounding/performance regressions, rate limiting, and an AI-quality golden dataset
+## Run locally
 
-## Project structure
-
-```
-wink/
-├── blueprints/         # Route handlers, one file per feature area (auth, chat, documents, ...)
-├── services/           # Business logic — document parsing, retrieval, grading, research tracking, etc.
-├── config.py           # All configuration, read from environment variables
-├── extensions.py       # DB connection pool, CSRF, Anthropic/Voyage clients, schema bootstrap
-├── security.py         # Auth decorators, rate limiting
-├── timeutil.py          # Timezone resolution, deterministic date/weekday labeling
-└── errors.py            # Centralized error logging
-
-templates/              # Jinja2 templates, one per page
-static/                 # CSS, JS, images
-tests/                  # pytest suite (runs against a real Postgres DB)
-migrations/             # Alembic schema migrations
-scripts/                # Scheduler launchers for reminder/digest/cleanup jobs (see scripts/README.md)
-Dockerfile              # Production entrypoint (gunicorn, configurable worker count)
-```
-
-## Running locally
-
-**Requirements:** Python 3.11+, PostgreSQL, and (optionally) `tesseract-ocr` installed on the system for image OCR.
+Requires Python 3.11+, PostgreSQL and, optionally, `tesseract-ocr` for reading images.
 
 ```bash
 pip install -r requirements.txt
 
 export DATABASE_URL="postgres://user:pass@localhost/wink_dev"
 export SECRET_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
-export ADMIN_EMAIL="you@example.com"
-export ANTHROPIC_API_KEY="sk-..."
+export ADMIN_EMAILS="you@example.com"
+export ANTHROPIC_API_KEY="your-key"
+export FLASK_ENV=development
 
 python3 app.py
 ```
 
-The database schema is created automatically on first run (`wink/extensions.py:init_db()` — every statement is `CREATE TABLE IF NOT EXISTS` / `ADD COLUMN IF NOT EXISTS`, so it's safe to run repeatedly). New schema changes go through Alembic instead — see `migrations/README.md`.
+The main tables are created at startup. To finish a new database, run:
 
-### Environment variables
+```bash
+alembic stamp a0205eeb64e6
+alembic upgrade head
+```
+
+For an existing database, read `migrations/README.md` first.
+
+## Settings
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `DATABASE_URL` | Yes | PostgreSQL connection string |
-| `SECRET_KEY` | Yes | Flask session/CSRF signing key — must be fixed in production |
-| `ADMIN_EMAIL` | Yes | Which account gets admin access (comma-separated `ADMIN_EMAILS` for more than one) |
-| `ANTHROPIC_API_KEY` | Yes (for chat) | Chat/generation model |
-| `VOYAGE_API_KEY` | No | Enables semantic document search; falls back to TF-IDF if unset |
-| `SMTP_HOST` / `SMTP_USER` / `SMTP_PASS` | No | Outbound email (verification, reminders); logs to console instead if unset |
-| `CRON_SECRET` | No | Authorizes the scheduled jobs in `scripts/` (deadline reminders, weekly digest, cleanup) |
-| `SES_NOTIFICATION_TOPIC_ARN` | No | Extra verification for the SES bounce/complaint webhook |
-| `WEB_CONCURRENCY` | No | Gunicorn worker count (default 2) |
-| `DB_POOL_MIN` / `DB_POOL_MAX` | No | Per-worker connection pool size (defaults 1 / 20) — the real ceiling on concurrent DB connections is `WEB_CONCURRENCY × DB_POOL_MAX` |
+| `DATABASE_URL` | Yes | PostgreSQL connection |
+| `SECRET_KEY` | Yes | Signs sessions and protects two-factor secrets |
+| `ADMIN_EMAILS` | Yes | Administrator accounts, comma separated |
+| `ANTHROPIC_API_KEY` | For AI | Chat and generation |
+| `VOYAGE_API_KEY` | No | Better document search |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `FROM_EMAIL` | For email | Outgoing mail |
+| `SES_NOTIFICATION_TOPIC_ARN` | For email | Bounce handling |
+| `SUPPORT_EMAIL` | No | Contact address shown to students |
+| `CRON_SECRET` | For jobs | Protects scheduled jobs |
+| `UPLOAD_FOLDER` | No | Upload location (use a persistent disk) |
+| `MAX_REGISTRATIONS` | No | Sign-up limit, default 1000 |
+| `LTI_CLIENT_ID`, `LTI_BASE_URL`, `LTI_DEPLOYMENT_IDS` | For Blackboard | School connection |
 
-## Database migrations
+See `wink/config.py` for model choices and other limits.
 
-Schema changes go through [Alembic](https://alembic.sqlalchemy.org/) — see `migrations/README.md` for the full workflow: checking a database's current state, applying a pending migration safely, making a new change, and rolling one back.
+## Tests
 
-## Running tests
-
-Tests run against a real PostgreSQL database (not mocks):
+Use an empty test database, because the tests erase data.
 
 ```bash
 createdb wink_test
-export DATABASE_URL="postgres://postgres:yourpassword@localhost/wink_test"
-export SECRET_KEY="test-secret-key"
-export ADMIN_EMAIL="admin@utep.edu"
-
+export DATABASE_URL="postgres://postgres:password@localhost/wink_test"
+export SECRET_KEY="test"
+export ADMIN_EMAIL="admin@example.edu"
 pytest
 ```
 
-`tests/conftest.py` truncates the relevant tables before every test, so the suite is safe to re-run repeatedly against the same database.
+## Deployment and operations
 
-## Deployment
+The app ships as a Docker container (see `Dockerfile`).
 
-Ships as a Docker container (`Dockerfile`) running `gunicorn` with threaded workers, tuned for I/O-bound workloads (most request time is spent waiting on the database or the Anthropic API, not burning CPU). Health checks are available at:
-
-- `/health` — minimal, unauthenticated, safe for uptime monitors (returns only pass/fail)
-- `/health-page` — full diagnostic breakdown (database, AI providers, email, storage, scheduled jobs, document parsing, and more), admin-login required
-
-Scheduled jobs (deadline reminders, weekly digest, expired-demo and old-conversation cleanup) are triggered externally via the scripts in `scripts/` — see `scripts/README.md` for the recommended schedule and how to wire up a scheduler.
+- `/health`: pass or fail check for uptime monitors
+- `/health-page`: full diagnostics, administrator sign-in required
+- Scheduled jobs are triggered by the scripts in `scripts/` (see `scripts/README.md`)
 
 ## Security notes
 
-- Content-Security-Policy is strict: nonce-based script/style elements, hash-based inline event-handler and style attributes computed at startup from the template files themselves (`wink/csp_hashes.py`), no `unsafe-inline` anywhere, `object-src 'none'`, `base-uri 'self'`. A new inline event handler or `<style>` block added to a template is picked up automatically by the startup scan; markup generated dynamically at runtime (e.g., a third-party library emitting its own `<style>` tag, as Mermaid does for diagrams) needs its nonce set explicitly by the JS that inserts it, since the startup scan only sees the static template files.
-- Rate limiting on login, registration, and password reset is keyed by IP **and** account together, not IP alone, so one address can't exhaust another account's attempt budget just by sharing a network. Registration additionally carries a coarser per-IP ceiling to stop bulk fake-account creation.
-- The database schema is managed by Alembic going forward; `init_db()` in `wink/extensions.py` is a frozen, idempotent bootstrap kept only for backward compatibility and should not gain new schema changes.
-
-## Privacy & research
-
-WINK is used in a research pilot studying AI-supported academic success (IRB protocol 26-07-899; up to 50 participants across a WINK-enabled and a comparison course section). Student interactions may be recorded and analyzed for research purposes — access to research data is restricted, and data is anonymized before use in any publication or presentation. Students explicitly consent to this at registration, separately from the standard Terms of Use. See `/privacy` for full details.
+- Strict Content Security Policy, with hashes computed at startup (`wink/csp_hashes.py`). Scripts that add styles at run time must set the page nonce.
+- Rate limits on sign-in, registration and password reset are keyed by IP address and account.
+- New database changes go through Alembic, not `init_db()`.

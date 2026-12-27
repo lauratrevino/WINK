@@ -1,5 +1,5 @@
 
-from flask import Blueprint, g, jsonify, render_template, request
+from flask import Blueprint, g, jsonify, render_template, request, redirect
 
 from .. import config
 from ..errors import log_error
@@ -13,6 +13,7 @@ from ..services.demo import purge_demo_data_before_today
 from ..services.insights import get_deadline_followthrough, get_export_rows, get_insights_extra
 from ..services.health import run_health_checks, overall_status
 from ..universities_list import UNIVERSITIES
+from ..services.school_profile import remove_crisis_number, schools_in_use
 
 bp = Blueprint("admin", __name__)
 
@@ -229,20 +230,15 @@ def student_conversations(sid):
             # full question and answer together on one row per exchange (no
             # fragile sequential pairing needed), and it's the only place that
             # still holds the full answer text (see the comment in chat.py's
-            # log_event("answer_given", ...) call for why). student_feedback
-            # is included here too (the student's own thumbs up/down, set by
-            # /rate-answer) — this is the same detail view a registered
-            # student's conversations would show, just reached via a
-            # different table (demo_sessions -> here) than the "Students"
-            # tab uses for a registered account.
+            # log_event("answer_given", ...) call for why).
             cur.execute("""
-                SELECT question, answer_text, student_feedback, to_char(created_at,'Mon DD HH24:MI') as ts
+                SELECT question, answer_text, to_char(created_at,'Mon DD HH24:MI') as ts
                 FROM answer_logs
                 WHERE student_id=%s
                 ORDER BY created_at ASC""", (sid,))
             conversations = [
                 {"question": r["question"], "answer": r["answer_text"],
-                 "rating": r["student_feedback"], "ts": r["ts"]}
+                 "ts": r["ts"]}
                 for r in cur.fetchall()
             ]
             pages = get_page_time_breakdown(cur, sid)
@@ -312,10 +308,24 @@ def analytics_insights_extra():
         return jsonify({"error": "Something went wrong on our end. Please try again."}), 500
 
 
+@bp.route("/admin-schools", methods=["GET", "POST"])
+@admin_page_required
+def schools_page():
+    """Lets an administrator check, and remove, each school's crisis number."""
+    try:
+        if request.method == "POST":
+            remove_crisis_number(request.form.get("school", ""))
+            return redirect("/admin-schools")
+        return render_template("admin_schools.html", s=g.student, active="admin", schools=schools_in_use())
+    except Exception as e:
+        log_error("admin.schools_page", e)
+        return "<h2>Something went wrong</h2><p>Please try again.</p>", 500
+
+
 @bp.route("/analytics-export.csv")
 @admin_required
 def analytics_export_csv():
-    """Per-student engagement spreadsheet. Anonymized (participant codes,
+    """Per-student engagement spreadsheet. Anonymized (student codes,
     no names or emails) unless ?anonymize=0."""
     import csv
     import io
@@ -325,7 +335,7 @@ def analytics_export_csv():
         anonymize = request.args.get("anonymize", "1") != "0"
         with db_cursor() as cur:
             rows = get_export_rows(cur, anonymize=anonymize)
-        log_event(g.student["id"], "research_export", {"kind": "engagement_csv", "anonymized": anonymize,
+        log_event(g.student["id"], "quality_export", {"kind": "engagement_csv", "anonymized": anonymize,
                                                        "rows": len(rows)})
         buf = io.StringIO()
         if rows:
@@ -436,15 +446,13 @@ def anonymize_student():
 @admin_required
 def delete_student():
     """Permanently and irreversibly removes a student row from the database
-    (not the same as Anonymize, which keeps a scrubbed record for research
-    retention). Every table with a foreign key to students.id cascades on
+    (not the same as Anonymize, which keeps a scrubbed usage record). Every table with a foreign key to students.id cascades on
     delete; events and document_chunks (no FK) are deleted explicitly, so
     nothing of the student is left in the usage statistics.
 
     Intended for test/junk accounts (e.g. so a real email can be reused to
-    register again), NOT for real pilot participants — use Anonymize for
-    those to honor the research data retention commitment in the consent
-    form. As an extra guard against fat-fingering a real student, the
+    register again), NOT for real students; use Anonymize for
+    them. As an extra guard against fat-fingering a real student, the
     caller must echo back the target's exact email.
     """
     try:
@@ -484,7 +492,7 @@ def purge_old_demo_data():
     """Deletes every demo account, and its usage history, from before
     today (see purge_demo_data_before_today() for exactly what that
     covers) so the Demo tab's totals stop being dominated by old
-    development/testing runs once real pilot activity starts. Today's
+    development/testing runs once real student activity starts. Today's
     demo activity is always kept. Irreversible, so requires the same
     typed-confirmation phrase every time, same spirit as Delete Student's
     typed-email guard."""

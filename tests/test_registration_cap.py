@@ -29,7 +29,7 @@ class TestRegistrationCap:
         monkeypatch.setattr(config, "MAX_REGISTRATIONS", 5)
         html, token = _csrf(client)
         assert 'id="register-form"' in html and "waitlist-form" not in html
-        resp = client.post("/register", data={"csrf_token": token, **_register_payload("capa@utep.edu")},
+        resp = client.post("/register", data={"csrf_token": token, **_register_payload("capa@example.edu")},
                            headers={"X-Requested-With": "XMLHttpRequest"})
         assert resp.get_json()["success"] is True
 
@@ -37,12 +37,12 @@ class TestRegistrationCap:
         import wink.config as config
         monkeypatch.setattr(config, "MAX_REGISTRATIONS", 1)
         _, token = _csrf(client)
-        client.post("/register", data={"csrf_token": token, **_register_payload("first@utep.edu")},
+        client.post("/register", data={"csrf_token": token, **_register_payload("first@example.edu")},
                     headers={"X-Requested-With": "XMLHttpRequest"})
         client.post("/logout")
         html, token = _csrf(client)
         assert "waitlist-form" in html and 'id="register-form"' not in html
-        resp = client.post("/register", data={"csrf_token": token, **_register_payload("second@utep.edu")},
+        resp = client.post("/register", data={"csrf_token": token, **_register_payload("second@example.edu")},
                            headers={"X-Requested-With": "XMLHttpRequest"})
         assert resp.status_code == 400 and "full" in resp.get_json()["error"]
 

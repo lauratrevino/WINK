@@ -128,14 +128,11 @@ def register():
             timezone_raw = request.form.get("timezone", "").strip()
             student_timezone = timezone_raw if is_valid_timezone(timezone_raw) else None
             terms_agree = request.form.get("terms_agree") == "on"
-            # One agreement now covers the Beta data collection notice, so
-            # the stored consent flag simply records that same agreement.
-            research_agree = terms_agree
             age_confirm = request.form.get("age_confirm") == "on"
             first_generation = request.form.get("first_generation") == "yes"
             if not all([email, pw, fn, ln, cl, major, university]):
                 return err("All fields are required, including your university.")
-            if not (terms_agree and research_agree):
+            if not terms_agree:
                 return err("You must agree to the My WINK Terms of Service and Privacy Policy to create an account.")
             if not age_confirm:
                 return err("You must confirm that you are 18 years of age or older to create an account.")
@@ -160,10 +157,10 @@ def register():
                 if cur.fetchone():
                     return err("Account already exists — please log in.")
                 cur.execute("""INSERT INTO students(email,password_hash,first_name,last_name,classification,major,university,university_other_name,preferred_language,
-                               terms_accepted_at,terms_version,research_consent,research_consent_at,research_consent_version,first_generation,timezone)
-                               VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,NOW(),%s,%s,NOW(),%s,%s,%s) RETURNING id""",
+                               terms_accepted_at,terms_version,first_generation,timezone)
+                               VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,NOW(),%s,%s,%s) RETURNING id""",
                             (email, generate_password_hash(pw), fn, ln, cl, major, university, other_university_name, preferred_language,
-                             config.TERMS_VERSION, research_agree, config.TERMS_VERSION, first_generation, student_timezone))
+                             config.TERMS_VERSION, first_generation, student_timezone))
                 new_id = cur.fetchone()["id"]
                 verify_token = secrets.token_urlsafe(32)
                 verify_token_hash = hashlib.sha256(verify_token.encode()).hexdigest()
@@ -504,12 +501,9 @@ def delete_account():
     account's perspective but the anonymization it promised silently
     didn't happen.
 
-    This is a small research pilot (up to 50 students) with a
-    deliberately simple policy: deleting your account removes your ability
-    to log in and identifies you as "Participant-xxxx" going forward, but
-    the (now-anonymized) activity data itself is retained for the research
-    study rather than purged, consistent with the consent given at
-    registration and described in the Privacy Policy."""
+    Deleting your account removes your ability to log in and replaces your
+    identity with "Student-xxxx". The de-identified activity data is kept,
+    as described in the Privacy Policy."""
     s = g.student
     if not config.DB_URL:
         return jsonify({"error": "No database"}), 500
@@ -533,7 +527,7 @@ def delete_account():
 #
 # Admin access was otherwise gated purely by "does the logged-in email
 # match ADMIN_EMAIL" — a single password standing between anyone and
-# full access to (anonymized, but still real) student research data.
+# full access to student data.
 # This adds a second factor: an authenticator-app code, checked at
 # /mfa/verify after a normal password login, before admin_required or
 # admin_page_required (see security.py) will grant access. The
@@ -710,9 +704,8 @@ def accept_terms():
                                    error="Please check the box to accept the My WINK terms.")
         try:
             with db_cursor(commit=True) as cur:
-                cur.execute("""UPDATE students SET terms_accepted_at=NOW(), terms_version=%s,
-                                      research_consent=TRUE, research_consent_at=NOW(), research_consent_version=%s
-                               WHERE id=%s""", (config.TERMS_VERSION, config.TERMS_VERSION, s["id"]))
+                cur.execute("""UPDATE students SET terms_accepted_at=NOW(), terms_version=%s
+                               WHERE id=%s""", (config.TERMS_VERSION, s["id"]))
             log_event(s["id"], "terms_accepted", {"version": config.TERMS_VERSION})
             return redirect("/dashboard")
         except Exception as e:

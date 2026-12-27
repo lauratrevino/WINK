@@ -5,21 +5,21 @@ FIXTURES_DIR = os.path.join(os.path.dirname(__file__), "fixtures")
 
 
 
-def register(client, email="student@utep.edu", password="password123",
+def register(client, email="student@example.edu", password="password123",
              first_name="Ada", last_name="Lovelace", classification="Senior",
-             major="Computer Science", university="University of Texas at El Paso"):
+             major="Computer Science", university="Adelphi University"):
     from conftest import mark_email_verified
     resp = client.post("/register", data={
         "email": email, "password": password, "first_name": first_name,
         "last_name": last_name, "classification": classification,
         "major": major, "university": university,
-        "terms_agree": "on", "research_agree": "on", "age_confirm": "on",
+        "terms_agree": "on", "age_confirm": "on",
     }, follow_redirects=False)
     mark_email_verified(email)
     return resp
 
 
-def login(client, email="student@utep.edu", password="password123"):
+def login(client, email="student@example.edu", password="password123"):
     return client.post("/login", data={"email": email, "password": password},
                         follow_redirects=False)
 
@@ -32,11 +32,11 @@ class TestRegistrationAndLogin:
 
         with app.app_context():
             conn = get_db(); cur = conn.cursor()
-            cur.execute("SELECT * FROM students WHERE email=%s", ("student@utep.edu",))
+            cur.execute("SELECT * FROM students WHERE email=%s", ("student@example.edu",))
             row = cur.fetchone(); cur.close()
         assert row is not None, "student row should actually exist in Postgres"
         assert row["first_name"] == "Ada"
-        assert row["university"] == "University of Texas at El Paso"
+        assert row["university"] == "Adelphi University"
         assert row["password_hash"] != "password123", "password must be hashed, never stored raw"
 
         dash = client.get("/dashboard")
@@ -48,7 +48,7 @@ class TestRegistrationAndLogin:
         assert "Account already exists" in resp2.get_data(as_text=True)
 
     def test_non_edu_email_is_accepted(self, client, app):
-        # WINK supports students at any institution, not just UTEP, so
+        # WINK supports students at any institution, not just Adelphi, so
         # registration deliberately accepts any validly-formatted email —
         # there's no .edu-only restriction. This replaces an older test
         # that expected the opposite (a leftover from an earlier,
@@ -77,9 +77,9 @@ class TestRegistrationAndLogin:
         assert client.get("/dashboard").status_code == 302  
 
     def test_admin_login_redirects_to_admin_page(self, client):
-        register(client, email="admin@utep.edu")
+        register(client, email="admin@example.edu")
         client.post("/logout")
-        resp = login(client, email="admin@utep.edu")
+        resp = login(client, email="admin@example.edu")
         assert resp.status_code == 302
         assert "/admin-page" in resp.headers["Location"]
 
@@ -151,7 +151,7 @@ class TestDocumentUpload:
             config.MAX_DOCS_PER_STUDENT = original_cap
 
     def test_delete_file_only_deletes_own_document(self, client):
-        register(client, email="a@utep.edu")
+        register(client, email="a@example.edu")
         client.post("/upload", data={
             "file": (io.BytesIO(b"secret content"), "a_doc.txt"),
             "course": "COURSEA", "crn": "1111",
@@ -159,12 +159,12 @@ class TestDocumentUpload:
         client.get("/documents")
         client.post("/logout")
 
-        register(client, email="b@utep.edu")
+        register(client, email="b@example.edu")
         resp = client.post("/delete-file", json={"doc_id": 1})
         assert resp.status_code == 200  
 
         client.post("/logout")
-        login(client, email="a@utep.edu")
+        login(client, email="a@example.edu")
         docs_after = client.get("/documents").data
         assert b"a_doc.txt" in docs_after, "student A's document must still exist — B must not be able to delete it"
 
@@ -214,33 +214,33 @@ class TestChatWithRealDBFakeModel:
 
 class TestAdminAnalytics:
     def test_non_admin_cannot_reach_analytics(self, client):
-        register(client, email="notadmin@utep.edu")
+        register(client, email="notadmin@example.edu")
         assert client.get("/analytics-data").status_code == 403
 
     def test_admin_sees_real_student_summary(self, client):
-        register(client, email="s1@utep.edu")
+        register(client, email="s1@example.edu")
         client.post("/logout")
-        register(client, email="admin@utep.edu")
+        register(client, email="admin@example.edu")
 
         data = client.get("/analytics-data").get_json()
         # Admin accounts are kept out of every usage statistic, like demos.
         assert data["total_students"] == 1
         emails = {s["email"] for s in data["students"]}
-        assert emails == {"s1@utep.edu"}
+        assert emails == {"s1@example.edu"}
 
     def test_delete_student_removes_their_events(self, client, app):
         from wink.extensions import get_db
-        register(client, email="s1@utep.edu")
+        register(client, email="s1@example.edu")
         client.post("/logout")
-        register(client, email="admin@utep.edu")
+        register(client, email="admin@example.edu")
         with app.app_context():
             conn = get_db(); cur = conn.cursor()
-            cur.execute("SELECT id FROM students WHERE email=%s", ("s1@utep.edu",))
+            cur.execute("SELECT id FROM students WHERE email=%s", ("s1@example.edu",))
             sid = cur.fetchone()["id"]
             cur.execute("SELECT COUNT(*) AS n FROM events WHERE student_id=%s", (sid,))
             assert cur.fetchone()["n"] > 0
             cur.close()
-        resp = client.post("/delete-student", json={"student_id": sid, "confirm_email": "s1@utep.edu"})
+        resp = client.post("/delete-student", json={"student_id": sid, "confirm_email": "s1@example.edu"})
         assert resp.get_json()["success"] is True
         with app.app_context():
             conn = get_db(); cur = conn.cursor()
@@ -250,13 +250,13 @@ class TestAdminAnalytics:
 
     def test_toggle_student_active_persists_to_real_db(self, client, app):
         from wink.extensions import get_db
-        register(client, email="s1@utep.edu")
+        register(client, email="s1@example.edu")
         client.post("/logout")
-        register(client, email="admin@utep.edu")
+        register(client, email="admin@example.edu")
 
         with app.app_context():
             conn = get_db(); cur = conn.cursor()
-            cur.execute("SELECT id FROM students WHERE email=%s", ("s1@utep.edu",))
+            cur.execute("SELECT id FROM students WHERE email=%s", ("s1@example.edu",))
             sid = cur.fetchone()["id"]
             cur.close()
 
@@ -264,19 +264,19 @@ class TestAdminAnalytics:
         assert resp.get_json()["is_active"] is False
 
         client.post("/logout")
-        login_resp = login(client, email="s1@utep.edu")
+        login_resp = login(client, email="s1@example.edu")
         assert "suspended" in login_resp.get_data(as_text=True)
 
 
 class TestAdminCostTile:
     def test_admin_cost_reported_separately(self, client, app):
         from wink.extensions import get_db
-        register(client, email="s1@utep.edu")
+        register(client, email="s1@example.edu")
         client.post("/logout")
-        register(client, email="admin@utep.edu")
+        register(client, email="admin@example.edu")
         with app.app_context():
             conn = get_db(); cur = conn.cursor()
-            cur.execute("SELECT id FROM students WHERE email=%s", ("admin@utep.edu",))
+            cur.execute("SELECT id FROM students WHERE email=%s", ("admin@example.edu",))
             aid = cur.fetchone()["id"]
             cur.execute("""INSERT INTO token_usage(student_id, call_type, model, input_tokens, output_tokens,
                            cache_creation_input_tokens, cache_read_input_tokens)

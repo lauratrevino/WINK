@@ -3,6 +3,7 @@ from flask import Blueprint, g, jsonify, render_template, request, session
 
 from .. import config
 from ..errors import log_error
+from ..services.school_profile import ensure_profile, get_help, school_name
 from ..extensions import generate_csrf_token, db_cursor
 from ..security import login_required, page_login_required
 from ..services.analytics import log_event, get_questions_this_month
@@ -35,6 +36,8 @@ def dashboard():
         encouragement = get_motivation(exclude_text=session.get("last_motivation"))
         session["last_motivation"] = encouragement["text"]
         log_event(s["id"], "page_view", {"page": "dashboard"})
+        school = school_name(s)
+        ensure_profile(school)
         return render_template("dashboard.html", s=s, admin_email=config.ADMIN_EMAIL, docs=docs,
                                active="dashboard", max_docs=config.MAX_DOCS_PER_STUDENT,
                                upcoming_deadlines=upcoming_deadlines,
@@ -42,7 +45,7 @@ def dashboard():
                                classifications=config.CLASSIFICATIONS, majors=config.MAJORS,
                                universities=UNIVERSITIES,
                                course_colors=course_colors, progress=progress,
-                               encouragement=encouragement)
+                               encouragement=encouragement, campus_help=get_help(school))
     except Exception as e:
         log_error("dashboard.dashboard", e)
         return f"<h2>Something went wrong</h2><p>Please try again, or <form method='POST' action='/logout' style='display:inline'><input type='hidden' name='csrf_token' value='{generate_csrf_token()}'><button type='submit' style='background:none;border:none;padding:0;color:#0645AD;text-decoration:underline;cursor:pointer;font:inherit;'>log out</button></form> and back in.</p>", 500

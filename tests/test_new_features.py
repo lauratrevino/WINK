@@ -8,13 +8,13 @@ from zoneinfo import ZoneInfo
 import pytest
 
 
-def register(client, email="student@utep.edu"):
+def register(client, email="student@example.edu"):
     from conftest import mark_email_verified
     resp = client.post("/register", data={
         "email": email, "password": "password123",
         "first_name": "Ada", "last_name": "Lovelace",
-        "classification": "Senior", "major": "Computer Science", "university": "University of Texas at El Paso",
-        "terms_agree": "on", "research_agree": "on", "age_confirm": "on",
+        "classification": "Senior", "major": "Computer Science", "university": "Adelphi University",
+        "terms_agree": "on", "age_confirm": "on",
     })
     mark_email_verified(email)
     return resp
@@ -110,7 +110,7 @@ class TestSpacedRepetitionRealDB:
 
     def test_cannot_record_attempt_on_another_students_question(self, client, app):
         from wink.extensions import get_db
-        register(client, email="a@utep.edu")
+        register(client, email="a@example.edu")
         with app.app_context():
             conn = get_db(); cur = conn.cursor()
             cur.execute("""INSERT INTO practice_questions (student_id, course, question, answer)
@@ -119,7 +119,7 @@ class TestSpacedRepetitionRealDB:
             conn.commit(); cur.close()
 
         client.post("/logout")
-        register(client, email="b@utep.edu")
+        register(client, email="b@example.edu")
         resp = client.post("/practice-attempt", json={"question_id": qid, "correct": True})
         assert resp.status_code == 404, "a student must not be able to update another student's practice question"
 
@@ -180,40 +180,16 @@ class TestDeadlineConflicts:
         assert len(body["conflicts"]) == 1
 
 
-class TestAnswerFeedback:
-    def test_records_and_aggregates_real_feedback(self, client, app):
-        from wink.extensions import get_db
-        register(client, email="student@utep.edu")
-
-        for rating in ["up", "up", "down"]:
-            resp = client.post("/rate-answer", json={
-                "conversation_id": 1, "message_index": 0, "rating": rating,
-            })
-            assert resp.status_code == 200
-
-        resp_bad = client.post("/rate-answer", json={"conversation_id": 1, "message_index": 0, "rating": "sideways"})
-        assert resp_bad.status_code == 400
-
-        with app.app_context():
-            from wink.services.analytics import compute_engagement_insights
-            conn = get_db(); cur = conn.cursor()
-            insights = compute_engagement_insights(cur)
-            cur.close()
-        assert insights["answer_feedback"]["up"] == 2
-        assert insights["answer_feedback"]["down"] == 1
-        assert insights["answer_feedback"]["positive_pct"] == pytest.approx(66.7, abs=0.1)
-
-
 class TestChatAccessibility:
     def test_message_container_has_aria_live_region(self):
         from flask import render_template, g
         import app as app_module
-        mock_student = {"id": 1, "email": "test@utep.edu", "first_name": "Test", "last_name": "Student",
-                        "classification": "Senior", "major": "Computer Science", "university": "University of Texas at El Paso",
+        mock_student = {"id": 1, "email": "test@example.edu", "first_name": "Test", "last_name": "Student",
+                        "classification": "Senior", "major": "Computer Science", "university": "Adelphi University",
                         "is_active": True, "email_verified": True}
         with app_module.app.test_request_context("/"):
             g.csp_nonce = "test-nonce"
-            out = render_template("chat.html", s=mock_student, admin_email="lhall@utep.edu", active="chat")
+            out = render_template("chat.html", s=mock_student, admin_email="lhall@example.edu", active="chat")
         assert 'id="messages" role="log" aria-live="polite"' in out
 
 
@@ -231,12 +207,12 @@ class TestCommonQuestions:
         from wink.extensions import get_db
         from wink.services.analytics import log_event, compute_engagement_insights
 
-        for i, email in enumerate(["a@utep.edu", "b@utep.edu", "c@utep.edu"]):
+        for i, email in enumerate(["a@example.edu", "b@example.edu", "c@example.edu"]):
             client.post("/register", data={
                 "email": email, "password": "password123",
                 "first_name": "S", "last_name": str(i),
-                "classification": "Senior", "major": "Computer Science", "university": "University of Texas at El Paso",
-                "terms_agree": "on", "research_agree": "on", "age_confirm": "on",
+                "classification": "Senior", "major": "Computer Science", "university": "Adelphi University",
+                "terms_agree": "on", "age_confirm": "on",
             })
         with app.app_context():
             log_event(1, "question_asked", {"q": "What is the late work policy?"})
@@ -334,7 +310,7 @@ class TestReminderDeliveryTracking:
         from datetime import date, timedelta
         import wink.blueprints.calendar as calendar_bp
 
-        for email in ["ok@utep.edu", "fails@utep.edu"]:
+        for email in ["ok@example.edu", "fails@example.edu"]:
             register(client, email=email)
 
         with app.app_context():
@@ -350,7 +326,7 @@ class TestReminderDeliveryTracking:
             conn.commit(); cur.close()
 
         def fake_send_email(to_email, subject, body):
-            return to_email == "ok@utep.edu"  
+            return to_email == "ok@example.edu"  
 
         monkeypatch.setattr(calendar_bp, "send_email", fake_send_email)
         monkeypatch.setattr(calendar_bp.config, "CRON_SECRET", "test-secret")

@@ -449,7 +449,7 @@
         // graphic gets inserted straight into the chat. This flag makes a
         // bad diagram actually reject/throw instead, so the existing
         // catch below can show the small, graceful fallback message.
-        // UTEP navy/orange instead of mermaid's default gray.
+        // Navy/orange instead of mermaid's default gray.
         mermaid.initialize({
           startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true,
           theme: 'base',

@@ -15,15 +15,15 @@ from ..services.cron import cron_job
 from ..services.email import send_email
 from ..services.health import run_health_checks, overall_status
 from ..services.school_art import ART, art_path, recolored
-from ..services.school_profile import UTEP, ensure_profile, get_profile, readable, school_name, theme_css
+from ..services.school_profile import ensure_profile, get_profile, readable, school_name, theme_css
 
 bp = Blueprint("misc", __name__)
 
 _APP_START_TIME = time.time()
 
 
-PRIVACY_EFFECTIVE_DATE = "Saturday, December 26th, 2026"
-TERMS_EFFECTIVE_DATE = "Saturday, December 26th, 2026"
+PRIVACY_EFFECTIVE_DATE = "Sunday, December 27th, 2026"
+TERMS_EFFECTIVE_DATE = "Sunday, December 27th, 2026"
 
 
 SCHOOL_COOKIE = "wink_school"
@@ -92,8 +92,7 @@ def school_art(name):
     try:
         school = current_school()
         profile = get_profile(school)
-        # UTEP's colors are the original artwork.
-        if profile and school.lower() != UTEP.lower():
+        if profile:
             data, mimetype = recolored(name, readable(profile["primary_color"], 4.5),
                                        readable(profile["accent_color"] or "#FF8200", 2.4))
             response = Response(data, mimetype=mimetype)
@@ -162,7 +161,7 @@ def terms():
     # Intentionally public (no login_required) — same reasoning as /privacy
     # above: this needs to be readable without an account, and it's the
     # single canonical version linked from the landing page footer. The
-    # interactive consent checkboxes students actually agree to at
+    # checkbox students use to agree at
     # registration live separately in register.html, but should never
     # contain terms that contradict what's published here.
     try:
@@ -287,3 +286,7 @@ def refresh_campus_resources(run_id):
         failed += sum(1 for ok in results.values() if not ok)
 
     return {"number_processed": processed, "number_failed": failed, "universities": universities}
+
+
+# Blackboard sign-in routes, on this blueprint. Imported last to avoid a cycle.
+from . import lti  # noqa: E402,F401

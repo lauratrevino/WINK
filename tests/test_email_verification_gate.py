@@ -2,12 +2,12 @@ import io
 
 
 
-def register_unverified(client, email="student@utep.edu"):
+def register_unverified(client, email="student@example.edu"):
     return client.post("/register", data={
         "email": email, "password": "password123",
         "first_name": "Ada", "last_name": "Lovelace",
-        "classification": "Senior", "major": "Computer Science", "university": "University of Texas at El Paso",
-        "terms_agree": "on", "research_agree": "on", "age_confirm": "on",
+        "classification": "Senior", "major": "Computer Science", "university": "Adelphi University",
+        "terms_agree": "on", "age_confirm": "on",
     })
 
 
@@ -58,7 +58,7 @@ class TestEmailVerificationGate:
         monkeypatch.setattr(auth_bp, "send_email",
                              lambda to, subject, body: sent_links.append(body) or True)
 
-        register_unverified(client, email="realverify@utep.edu")
+        register_unverified(client, email="realverify@example.edu")
         assert sent_links, "a verification email should have been sent at registration"
         match = re.search(r"/verify-email/([\w\-]+)", sent_links[0])
         assert match, "verification email should contain a verify-email link"
@@ -91,10 +91,10 @@ class TestPasswordResetTokenHashing:
         import wink.blueprints.auth as auth_bp
         from wink.extensions import get_db
 
-        register_unverified(client, email="resetflow@utep.edu")
+        register_unverified(client, email="resetflow@example.edu")
         monkeypatch.setattr(auth_bp.config, "DEBUG_SHOW_RESET_LINKS", True)
 
-        resp = client.post("/forgot-password", data={"email": "resetflow@utep.edu"})
+        resp = client.post("/forgot-password", data={"email": "resetflow@example.edu"})
         assert resp.status_code == 200
         match = re.search(r'/reset-password/([^"\'<> ]+)', resp.get_data(as_text=True))
         assert match, "expected a real reset link in the response with DEBUG_SHOW_RESET_LINKS on"
@@ -114,11 +114,11 @@ class TestPasswordResetTokenHashing:
         assert b"password has been updated" in reset_resp.data.lower() or b"sign in" in reset_resp.data.lower()
 
         client.post("/logout")
-        login_resp = client.post("/login", data={"email": "resetflow@utep.edu", "password": "newpassword456"})
+        login_resp = client.post("/login", data={"email": "resetflow@example.edu", "password": "newpassword456"})
         assert login_resp.status_code == 302, "should be able to log in with the new password after reset"
 
     def test_reset_rejects_wrong_or_tampered_token(self, client):
-        register_unverified(client, email="resetflow2@utep.edu")
-        client.post("/forgot-password", data={"email": "resetflow2@utep.edu"})
+        register_unverified(client, email="resetflow2@example.edu")
+        client.post("/forgot-password", data={"email": "resetflow2@example.edu"})
         resp = client.get("/reset-password/not-a-real-token")
         assert b"invalid" in resp.data.lower() or resp.status_code == 200
