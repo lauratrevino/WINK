@@ -11,8 +11,8 @@
 <link rel="stylesheet" href="{{ static_url('css/nav.css') }}">
 <style nonce="{{ csp_nonce() }}">
   :root {
-    --navy: #002855; --navy-deep: #001833; --orange: #FF8200;
-    --light-bg: #f4f6fb; --muted: #6b7a99; --border: #dde3f0; --gray-text: #2d3548;
+    --navy: var(--school-primary,#002855); --navy-deep: var(--school-primary-dark,#001833); --orange: var(--school-accent,#FF8200);
+    --light-bg: #f4f6fb; --muted: #55627d; --border: #dde3f0; --gray-text: #2d3548;
   }
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -38,14 +38,14 @@
   @media (max-width: 700px) { .stat-grid { grid-template-columns: 1fr; } }
   .stat-card {
     background: #fff; border-radius: 14px; border: 1px solid var(--border);
-    padding: 22px; box-shadow: 0 1px 4px rgba(0,40,85,0.06);
+    padding: 22px; box-shadow: 0 1px 4px rgba(var(--school-primary-rgb,0,40,85),0.06);
   }
   .stat-value { font-size: 34px; font-weight: 800; color: var(--navy); line-height: 1; }
   .stat-label { font-size: 12.5px; color: var(--muted); margin-top: 6px; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
 
   .card {
     background: #fff; border-radius: 14px; border: 1px solid var(--border);
-    padding: 22px 24px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,40,85,0.06);
+    padding: 22px 24px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(var(--school-primary-rgb,0,40,85),0.06);
   }
   .card h2 { font-size: 15px; font-weight: 800; color: var(--navy); margin-bottom: 14px; }
 

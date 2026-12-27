@@ -19,9 +19,9 @@
       border: 1px solid #e0e6f0; background: #fff; cursor: pointer;
       font-size: 14px; transition: background 0.15s ease, border-color 0.15s ease;
     }
-    .quiz-option-num { display: inline-block; min-width: 1.6em; font-weight: 700; color: #002855; }
+    .quiz-option-num { display: inline-block; min-width: 1.6em; font-weight: 700; color: var(--school-primary,#002855); }
     .quiz-option.correct .quiz-option-num { color: inherit; }
-    .quiz-option:hover:not(:disabled) { background: #f4f6fb; border-color: #FF8200; }
+    .quiz-option:hover:not(:disabled) { background: #f4f6fb; border-color: var(--school-accent,#FF8200); }
     .quiz-option:disabled { cursor: default; }
     .quiz-option.correct { background: #ecfdf5; border-color: #10b981; color: #047857; font-weight: 600; }
     .quiz-option.incorrect { background: #fef2f2; border-color: #ef4444; color: #b91c1c; font-weight: 600; }
@@ -32,14 +32,14 @@
     .quiz-explanation.shown { display: block; }
     .quiz-score-tally {
       display: inline-flex; align-items: center; gap: 6px; margin-left: 10px;
-      font-size: 13px; font-weight: 700; color: #002855;
+      font-size: 13px; font-weight: 700; color: var(--school-primary,#002855);
       background: #e8edf5; padding: 4px 12px; border-radius: 999px;
     }
     .summary-block {
       background: #fff; border: 1px solid #e0e6f0; border-radius: 12px;
       padding: 20px 24px; line-height: 1.6; font-size: 14px;
     }
-    .summary-block h3 { margin: 16px 0 8px; color: #002855; }
+    .summary-block h3 { margin: 16px 0 8px; color: var(--school-primary,#002855); }
     .summary-block h3:first-child { margin-top: 0; }
     .summary-block ul { margin: 6px 0 12px 20px; }
     .summary-block p { margin: 8px 0; }
@@ -47,11 +47,11 @@
     .course-dropdown-wrap input#course-input { padding-right: 30px; width: 100%; box-sizing: border-box; }
     .course-dropdown-arrow {
       position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
-      pointer-events: none; color: #6b7a99; font-size: 13px;
+      pointer-events: none; color: #55627d; font-size: 13px;
     }
-    .page-instructions { color: #6b7a99; font-size: 14px; margin-top: 2px; }
+    .page-instructions { color: #55627d; font-size: 14px; margin-top: 2px; }
     .card-sub-important {
-      background: #fff7ed; border: 1px solid #FF8200; border-radius: 8px;
+      background: #fff7ed; border: 1px solid var(--school-accent,#FF8200); border-radius: 8px;
       padding: 10px 14px; color: #7a3e00; font-weight: 500;
     }
 
@@ -75,9 +75,9 @@
     .flashcard-back { transform: rotateY(180deg); background: #f4f6fb; }
     .flashcard-label {
       position: absolute; top: 10px; left: 12px; font-size: 11px;
-      font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #6b7a99;
+      font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #55627d;
     }
-    .flashcard-text { font-size: 15px; color: #002855; font-weight: 600; line-height: 1.4; }
+    .flashcard-text { font-size: 15px; color: var(--school-primary,#002855); font-weight: 600; line-height: 1.4; }
     .flashcard-back .flashcard-text { font-weight: 500; color: #333; }
     .flashcard-hint { position: absolute; bottom: 8px; right: 10px; font-size: 11px; color: #a3adc2; }
     .flashcard-actions { display: flex; gap: 8px; margin-top: 8px; justify-content: center; }

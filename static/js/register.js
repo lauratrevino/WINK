@@ -74,8 +74,31 @@
         }
       }
 
+      // Dress the page (and WINK) in the chosen school's colors.
+      let previewing = '';
+      function previewSchool(name, tries) {
+        previewing = name;
+        fetch('/school-theme?school=' + encodeURIComponent(name))
+          .then(function(r) { return r.json(); })
+          .then(function(res) {
+            if (previewing !== name) return;
+            if (!res.ready) {
+              // First visit for this school: its colors are being looked up.
+              if (name !== 'Other' && tries < 10) setTimeout(function() { previewSchool(name, tries + 1); }, 3000);
+              return;
+            }
+            res.css.replace(/(--school-[a-z-]+):([^;]+);/g, function(m, key, value) {
+              document.documentElement.style.setProperty(key, value);
+            });
+            const bg = document.querySelector('.register-bg');
+            if (bg) bg.style.backgroundImage = 'url("/art/register?school=' + encodeURIComponent(name) + '")';
+          })
+          .catch(function() {});
+      }
+
       function selectValue(value) {
         input.value = value;
+        previewSchool(value, 0);
         syncOtherField();
         closeListbox();
       }
@@ -185,6 +208,22 @@
       }
 
       termsCheck.addEventListener('change', updateAgreeButton);
+
+      // The box unlocks once the student reaches the end of the terms.
+      const terms = document.getElementById('terms-scroll');
+      const hint = document.getElementById('terms-hint');
+      function checkRead() {
+        if (!terms.clientHeight) return;
+        if (terms.scrollTop + terms.clientHeight >= terms.scrollHeight - 8) {
+          termsCheck.disabled = false;
+          if (hint) hint.hidden = true;
+        }
+      }
+      if (terms) {
+        termsCheck.disabled = true;
+        terms.addEventListener('scroll', checkRead);
+        form.addEventListener('submit', function() { setTimeout(checkRead, 0); });
+      }
 
       form.addEventListener('submit', function(e) {
         if (approved) return;

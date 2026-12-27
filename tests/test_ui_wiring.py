@@ -59,7 +59,8 @@ class TestNewUIWiring:
         js = client.get("/static/js/chat.js")
         assert js.status_code == 200
         assert b"addFeedbackButtons" in js.data
-        assert b"submitFeedback" in js.data
+        assert b"winkReport" in js.data
+        assert b'id="report-dialog"' in r.data
 
     def test_practice_page_reflects_real_uploaded_courses(self, client):
         register(client)

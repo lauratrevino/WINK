@@ -74,7 +74,7 @@ MAX_DOCS_PER_STUDENT = int(os.environ.get("MAX_DOCS_PER_STUDENT", "20"))
 # Beta capacity: once this many student accounts exist, registration closes
 # and the sign-up page offers a waitlist instead. Raise it on Render
 # (MAX_REGISTRATIONS) to let more people in; 0 means no cap.
-MAX_REGISTRATIONS = int(os.environ.get("MAX_REGISTRATIONS", "150"))
+MAX_REGISTRATIONS = int(os.environ.get("MAX_REGISTRATIONS", "1000"))
 EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 DEBUG_SHOW_RESET_LINKS = os.environ.get("DEBUG_SHOW_RESET_LINKS", "false").lower() == "true"
 
@@ -209,7 +209,7 @@ DOC_TYPES = ["syllabus", "course_calendar", "assignment_instructions", "notes", 
 
 from .universities_list import UNIVERSITIES  # noqa: E402 — see that file for why this is separate
 
-TERMS_VERSION = "2026-10-01"
+TERMS_VERSION = "2026-12-26"
 
 PRACTICE_MATERIAL_MAX_CHARS = 30000
 PRACTICE_ASSESSMENT_MAX_CHARS = 8000

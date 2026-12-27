@@ -77,12 +77,12 @@
       tbody.innerHTML = students.map(s => `
         <tr>
           <td><strong>${escapeHtml(s.first_name)} ${escapeHtml(s.last_name)}</strong></td>
-          <td style="color:#6b7a99;">${escapeHtml(s.email)}</td>
+          <td style="color:#55627d;">${escapeHtml(s.email)}</td>
           <td>${escapeHtml(s.university)}</td>
           <td><span class="badge badge-navy">${escapeHtml(s.classification)}</span></td>
           <td>${escapeHtml(s.major)}</td>
-          <td>${s.first_generation ? '<span class="badge badge-orange">Yes</span>' : '<span style="color:#6b7a99;">No</span>'}</td>
-          <td style="color:#6b7a99;">${escapeHtml(s.joined)}</td>
+          <td>${s.first_generation ? '<span class="badge badge-orange">Yes</span>' : '<span style="color:#55627d;">No</span>'}</td>
+          <td style="color:#55627d;">${escapeHtml(s.joined)}</td>
           <td>${renderStudentStatusCell(s)}</td>
         </tr>`).join('');
       // Names are attached via dataset + addEventListener rather than baked into an
@@ -118,7 +118,7 @@
 
     function renderStudentStatusCell(s) {
       if (s.anonymized_at) {
-        return `<span class="badge" style="background:#eef0f6;color:#6b7a99;">Anonymized</span>`;
+        return `<span class="badge" style="background:#eef0f6;color:#55627d;">Anonymized</span>`;
       }
       if (s.account_deleted_at) {
         return `<span class="badge" style="background:#fef2f2;color:#b91c1c;">Deleted</span>
@@ -292,7 +292,7 @@
         });
 
         const sr = document.getElementById('stats-row');
-        const labels = ['Total Registered','Total Sessions','Questions Asked','Files Uploaded','Upcoming Deadlines','Est. AI Cost (Beta)','Est. AI Cost (Admin)','Est. AI Cost (Demo)','Est. AI Cost (All)'];
+        const labels = ['Total Registered','Total Sessions','Questions Asked','Files Uploaded','Upcoming Deadlines','Est. AI Cost (Students)','Est. AI Cost (Admin)','Est. AI Cost (Demo)','Est. AI Cost (All)'];
         const tops = ['','navy-top','','green-top','navy-top','','navy-top','','green-top'];
         sr.innerHTML = vals.map((v,i) => `<div class="stat-card ${tops[i]}"><div class="stat-value">${v}</div><div class="stat-label">${labels[i]}</div></div>`).join('');
 
@@ -306,16 +306,16 @@
         // Conversations
         const cb = document.getElementById('convos-body');
         if (!d.conversations || d.conversations.length === 0) {
-          cb.innerHTML = '<div style="color:#6b7a99;font-size:14px;text-align:center;padding:32px;">No conversations yet.</div>';
+          cb.innerHTML = '<div style="color:#55627d;font-size:14px;text-align:center;padding:32px;">No conversations yet.</div>';
         } else {
           cb.innerHTML = d.conversations.map((c, i) => `
             <div class="convo-item">
               <div class="convo-header" data-convo-index="${i}">
                 <div>
-                  <div style="font-size:11px;color:#6b7a99;margin-bottom:3px;">${escapeHtml(c.first_name)} ${escapeHtml(c.last_name)} · ${escapeHtml(c.ts)}</div>
+                  <div style="font-size:11px;color:#55627d;margin-bottom:3px;">${escapeHtml(c.first_name)} ${escapeHtml(c.last_name)} · ${escapeHtml(c.ts)}</div>
                   <div class="convo-q">❓ ${escapeHtml(c.question.substring(0,120))}${c.question.length > 120 ? '…' : ''}</div>
                 </div>
-                <span style="font-size:12px;color:#6b7a99;flex-shrink:0;margin-left:12px;">▼</span>
+                <span style="font-size:12px;color:#55627d;flex-shrink:0;margin-left:12px;">▼</span>
               </div>
               <div class="convo-body" id="convo-body-${i}">
                 <div class="convo-answer">${c.answer ? escapeHtml(c.answer).replace(/\n/g,'<br>') : 'No answer recorded.'}</div>
@@ -409,7 +409,7 @@
       const tbody = document.getElementById('demo-sessions-tbody');
       if (!tbody) return;
       if (!sessions.length) {
-        tbody.innerHTML = '<tr><td colspan="8" style="color:#6b7a99;">No demo sessions yet.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="color:#55627d;">No demo sessions yet.</td></tr>';
         return;
       }
       tbody.innerHTML = sessions.map(s => `
@@ -418,11 +418,11 @@
           <td>${formatDemoDuration(s.duration_seconds)}</td>
           <td><span class="badge badge-orange">${s.questions_asked}</span></td>
           <td>${s.uploads}</td>
-          <td style="color:#6b7a99;">${formatTokenCount(s.total_tokens)}</td>
-          <td style="color:#6b7a99;">${formatCostUsd(s.estimated_cost_usd)}</td>
+          <td style="color:#55627d;">${formatTokenCount(s.total_tokens)}</td>
+          <td style="color:#55627d;">${formatCostUsd(s.estimated_cost_usd)}</td>
           <td>${s.is_active
             ? '<span class="badge badge-active">Active</span>'
-            : `<span style="color:#6b7a99;">${escapeHtml(s.ended_reason)}</span>`}</td>
+            : `<span style="color:#55627d;">${escapeHtml(s.ended_reason)}</span>`}</td>
           <td>${s.student_id && s.questions_asked > 0
             ? `<button class="tab-btn demo-view-btn" style="padding:4px 10px;font-size:11px;" data-sid="${s.student_id}">View</button>`
             : ''}</td>
@@ -454,7 +454,7 @@
       applyPendingStyles(el);
     }
 
-    // Registered tab > Beta Capacity & Waitlist
+    // Registered tab > Sign-up Capacity & Waitlist
     let waitlistEmails = [];
     async function loadWaitlist() {
       const body = document.getElementById('wl-body');
@@ -464,7 +464,7 @@
         const d = await res.json();
         if (!res.ok || d.error) throw new Error(d.error || 'Could not load the waitlist.');
         document.getElementById('wl-capacity').textContent = d.cap
-          ? `${d.used} of ${d.cap} Beta spots used · raise MAX_REGISTRATIONS on Render to add room`
+          ? `${d.used} of ${d.cap} sign-up spots used · raise MAX_REGISTRATIONS on Render to add room`
           : `${d.used} students · no registration cap`;
         waitlistEmails = d.waitlist.map(w => w.email);
         body.innerHTML = d.waitlist.length ? `
@@ -560,7 +560,7 @@
         <tbody>${c.projections.map(p => `<tr><td>${p.students.toLocaleString()} students</td>
           <td>$${p.per_week.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
           <td>$${p.per_semester.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`).join('')}</tbody></table>
-        <p class="tbp-note">Assumes future students use WINK the way Beta students do now, at current model prices. AI cost only; hosting and email are separate.</p>`;
+        <p class="tbp-note">Assumes future students use WINK the way current students do, at current model prices. AI cost only; hosting and email are separate.</p>`;
 
       // Answers to review
       const fb = x.feedback_totals || {};
@@ -794,7 +794,7 @@
       if (!tbody) return;
       const rows = d.by_university || [];
       if (rows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:#6b7a99;">No data yet.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:#55627d;">No data yet.</td></tr>';
         return;
       }
       const durByUni = d.avg_session_minutes_by_university || {};
@@ -813,7 +813,7 @@
       const el = document.getElementById('course-chart');
       if (!el) return;
       const filtered = (items || []).filter(x => x.course && x.course.trim());
-      if (filtered.length === 0) { el.innerHTML = '<div style="color:#6b7a99;font-size:13px;">No documents uploaded yet.</div>'; return; }
+      if (filtered.length === 0) { el.innerHTML = '<div style="color:#55627d;font-size:13px;">No documents uploaded yet.</div>'; return; }
       const max = Math.max(...filtered.map(x => x.n), 1);
       el.innerHTML = filtered.slice(0, 12).map(item => `
         <div class="bar-row">
@@ -827,7 +827,7 @@
     function renderHeatmap(grid) {
       const el = document.getElementById('heatmap-container');
       if (!el) return;
-      if (!grid || grid.length === 0) { el.innerHTML = '<div style="color:#6b7a99;font-size:13px;">No question activity yet.</div>'; return; }
+      if (!grid || grid.length === 0) { el.innerHTML = '<div style="color:#55627d;font-size:13px;">No question activity yet.</div>'; return; }
       const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
       const max = Math.max(...grid.flat(), 1);
       const colorFor = n => {
@@ -856,7 +856,7 @@
       const tbody = document.getElementById('deadline-spikes-tbody');
       if (!tbody) return;
       if (!spikes || spikes.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:20px;color:#6b7a99;">No deadline data yet.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:20px;color:#55627d;">No deadline data yet.</td></tr>';
         return;
       }
       tbody.innerHTML = spikes.slice().reverse().map(s => `
@@ -871,7 +871,7 @@
     function renderUploadMix(mix) {
       const el = document.getElementById('upload-mix-container');
       if (!el) return;
-      if (!mix) { el.innerHTML = '<div style="color:#6b7a99;font-size:13px;">No uploads yet.</div>'; return; }
+      if (!mix) { el.innerHTML = '<div style="color:#55627d;font-size:13px;">No uploads yet.</div>'; return; }
       const total = (mix.permanent||0) + (mix.temporary||0) + (mix.global||0);
       const rows = [
         ['#002855', 'Permanent (student uploads)', mix.permanent||0],
@@ -883,7 +883,7 @@
           <div class="upload-mix-swatch" data-bg="${color}"></div>
           <div style="flex:1;font-size:13px;color:#444;">${label}</div>
           <div style="font-weight:700;color:#002855;">${n}</div>
-          <div style="width:50px;text-align:right;color:#6b7a99;font-size:12px;">${total ? Math.round(n/total*100) : 0}%</div>
+          <div style="width:50px;text-align:right;color:#55627d;font-size:12px;">${total ? Math.round(n/total*100) : 0}%</div>
         </div>`).join('');
       applyPendingStyles(el);
     }
@@ -892,7 +892,7 @@
       const el = document.getElementById('answer-feedback-container');
       if (!el) return;
       if (!feedback || (feedback.up === 0 && feedback.down === 0)) {
-        el.innerHTML = '<div style="color:#6b7a99;font-size:13px;">No feedback recorded yet — students can rate answers with the 👍/👎 buttons in chat.</div>';
+        el.innerHTML = '<div style="color:#55627d;font-size:13px;">No feedback recorded yet — students can rate answers with the 👍/👎 buttons in chat.</div>';
         return;
       }
       const total = feedback.up + feedback.down;
@@ -906,7 +906,7 @@
           <div class="upload-mix-swatch" data-bg="${color}"></div>
           <div style="flex:1;font-size:13px;color:#444;">${label}</div>
           <div style="font-weight:700;color:#002855;">${n}</div>
-          <div style="width:50px;text-align:right;color:#6b7a99;font-size:12px;">${total ? Math.round(n/total*100) : 0}%</div>
+          <div style="width:50px;text-align:right;color:#55627d;font-size:12px;">${total ? Math.round(n/total*100) : 0}%</div>
         </div>`).join('');
       html += `<div style="margin-top:12px;padding-top:12px;border-top:1px solid #eef0f6;font-size:13px;color:#444;">
         <strong style="color:#002855;">${pct !== null ? pct + '%' : '—'}</strong> of rated answers were marked helpful (${total} total ratings).
@@ -919,7 +919,7 @@
       const el = document.getElementById('common-questions-container');
       if (!el) return;
       if (!items || items.length === 0) {
-        el.innerHTML = '<div style="color:#6b7a99;font-size:13px;">No question has been asked by 2 or more different students in the past week yet.</div>';
+        el.innerHTML = '<div style="color:#55627d;font-size:13px;">No question has been asked by 2 or more different students in the past week yet.</div>';
         return;
       }
       el.innerHTML = items.map(item => `
@@ -927,7 +927,7 @@
           <div style="flex-shrink:0;min-width:78px;text-align:center;font-weight:700;color:#002855;font-size:13px;background:#eef4ff;border-radius:6px;padding:4px 6px;">${item.n_students} students</div>
           <div>
             <div style="font-size:13px;font-weight:600;color:#002855;">${escapeHtml(item.question)}</div>
-            <div style="font-size:11px;color:#6b7a99;margin-top:2px;">Asked ${item.n} time${item.n !== 1 ? 's' : ''} total</div>
+            <div style="font-size:11px;color:#55627d;margin-top:2px;">Asked ${item.n} time${item.n !== 1 ? 's' : ''} total</div>
           </div>
         </div>`).join('');
     }
@@ -936,7 +936,7 @@
       const tbody = document.getElementById('stale-docs-tbody');
       if (!tbody) return;
       if (!docs || docs.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:20px;color:#6b7a99;">Nothing stale — all general reference docs are recent.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:20px;color:#55627d;">Nothing stale — all general reference docs are recent.</td></tr>';
         return;
       }
       tbody.innerHTML = docs.map(d => `
@@ -944,7 +944,7 @@
           <td>${escapeHtml(d.university || 'Not set')}</td>
           <td>${escapeHtml(d.label || 'General')}</td>
           <td style="font-weight:600;color:#002855;">${escapeHtml(d.orig_name)}</td>
-          <td style="color:#6b7a99;">${d.uploaded_at}</td>
+          <td style="color:#55627d;">${d.uploaded_at}</td>
         </tr>`).join('');
     }
 
@@ -1081,7 +1081,7 @@
       const scopeText = document.getElementById('gd-scope-text');
       if (!tbody) return;
       if (!gdSelectedUniversity) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:#6b7a99;">Select a university above to view its knowledge base.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:#55627d;">Select a university above to view its knowledge base.</td></tr>';
         document.getElementById('gd-count-text').textContent = '0 files';
         if (scopeText) scopeText.textContent = '';
         return;
@@ -1093,7 +1093,7 @@
         const docs = data.docs || [];
         document.getElementById('gd-count-text').textContent = `${docs.length} file${docs.length !== 1 ? 's' : ''}`;
         if (docs.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:#6b7a99;">No general documents uploaded yet for this university.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:#55627d;">No general documents uploaded yet for this university.</td></tr>';
           return;
         }
         tbody.innerHTML = docs.map(d => `
@@ -1106,7 +1106,7 @@
           </tr>
         `).join('');
       } catch (e) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:#6b7a99;">Could not load documents.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:#55627d;">Could not load documents.</td></tr>';
       }
     }
 

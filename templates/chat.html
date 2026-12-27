@@ -29,7 +29,7 @@
     <aside class="chat-sidebar">
       <div class="wink-profile">
         <div class="wink-avatar-badge" aria-hidden="true">
-          <img class="wink-avatar-img" src="/static/images/WINK.png" alt="">
+          <img class="wink-avatar-img" src="/art/avatar" alt="">
         </div>
         <div class="wink-name">WINK</div>
         <div class="wink-role">Your AI Academic Coach</div>
@@ -56,7 +56,7 @@
       </div>
 
       <div class="sidebar-section" style="margin-top: auto; border-bottom: none;">
-        <a class="sidebar-link-btn" href="/terms" target="_blank" rel="noopener" style="text-decoration:none;">📄 Terms of Agreement</a>
+        <a class="sidebar-link-btn" href="/terms" target="_blank" rel="noopener" style="text-decoration:none;">📄 Terms of Service</a>
         <a class="sidebar-link-btn" href="/manual" target="_blank" rel="noopener" style="text-decoration:none;">📖 User's Guide</a>
       </div>
     </aside>
@@ -73,7 +73,6 @@
         <button class="toolbar-btn" id="read-aloud-btn" onclick="readLatestAnswerAloud()">🔊 Read latest answer</button>
         <select class="toolbar-btn" id="voice-select" aria-label="Voice for read aloud" onchange="saveVoiceChoice()" style="display:none;"></select>
       </div>
-      <div class="chat-ai-warning">⚠️ Dr. Trevino, WINK's administrator, can see everything you type into WINK, including every question, answer, and uploaded file. WINK is not private or anonymous. If you are one of Dr. Trevino's students, using WINK has no effect on your grade. See the <a href="/privacy" target="_blank" rel="noopener" style="color:#6b4a1a;font-weight:700;text-decoration:underline;">Privacy Policy</a> for full details.</div>
       <div class="messages-wrap" id="messages" role="log" aria-live="polite" aria-atomic="false" aria-relevant="additions">
         <div class="welcome-msg" id="welcome">
           <h2>Let&rsquo;s work on your success&mdash;together!</h2>
@@ -128,7 +127,7 @@
           <button class="btn-icon-round" id="mic-btn" onclick="toggleVoiceInput()" title="Speak your question" aria-label="Speak your question">🎤</button>
           <button class="btn-send" id="send-btn" onclick="sendMessage()" aria-label="Send message">➤</button>
         </div>
-        <div class="input-hint">Press Enter to send · Shift+Enter for new line · Answers come from your uploaded documents · My WINK is in Beta: your questions and answers are saved and used to improve WINK</div>
+        <div class="input-hint">Press Enter to send · Shift+Enter for new line · Answers come from your uploaded documents</div>
       </div>
     </div>
 

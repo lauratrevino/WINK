@@ -114,15 +114,15 @@ PERSONAL_ITEM_CATEGORIES = [
 ]
 
 PERSONAL_ITEM_COLORS = [
-    {"name": "Orange", "hex": "#FF8200"},
+    {"name": "Orange", "hex": "#B45309"},
     {"name": "Navy", "hex": "#002855"},
-    {"name": "Green", "hex": "#22C55E"},
-    {"name": "Purple", "hex": "#A855F7"},
-    {"name": "Blue", "hex": "#0EA5E9"},
-    {"name": "Red", "hex": "#EF4444"},
-    {"name": "Pink", "hex": "#EC4899"},
-    {"name": "Teal", "hex": "#14B8A6"},
-    {"name": "Yellow", "hex": "#EAB308"},
+    {"name": "Green", "hex": "#15803D"},
+    {"name": "Purple", "hex": "#7E22CE"},
+    {"name": "Blue", "hex": "#0369A1"},
+    {"name": "Red", "hex": "#C62828"},
+    {"name": "Pink", "hex": "#BE185D"},
+    {"name": "Teal", "hex": "#0F766E"},
+    {"name": "Yellow", "hex": "#8A6100"},
     {"name": "Gray", "hex": "#94A3B8"},
 ]
 _PERSONAL_ITEM_COLOR_HEXES = {c["hex"] for c in PERSONAL_ITEM_COLORS}

@@ -1,24 +1,126 @@
+import json
 import time
+from urllib.parse import quote, unquote
 from datetime import datetime, timezone
 
-from flask import Blueprint, g, jsonify, render_template
+from flask import Blueprint, Response, g, jsonify, render_template, request, send_file, session
 
 from .. import config
 from ..errors import log_error
 from ..extensions import csrf, db_cursor, generate_csrf_token
-from ..security import admin_page_required, page_login_required
+from ..security import admin_page_required, login_required, page_login_required, rate_limited
 from ..services.analytics import log_event
 from ..services.campus_resources import refresh_all_known_resources
 from ..services.cron import cron_job
+from ..services.email import send_email
 from ..services.health import run_health_checks, overall_status
+from ..services.school_art import ART, art_path, recolored
+from ..services.school_profile import UTEP, ensure_profile, get_profile, readable, school_name, theme_css
 
 bp = Blueprint("misc", __name__)
 
 _APP_START_TIME = time.time()
 
 
-PRIVACY_EFFECTIVE_DATE = "Thursday, October 1st, 2026"
-TERMS_EFFECTIVE_DATE = "Thursday, October 1st, 2026"
+PRIVACY_EFFECTIVE_DATE = "Saturday, December 26th, 2026"
+TERMS_EFFECTIVE_DATE = "Saturday, December 26th, 2026"
+
+
+SCHOOL_COOKIE = "wink_school"
+# Signed-out pages that also take on the school's colors.
+PUBLIC_THEMED = {"misc.landing", "auth.register", "auth.login"}
+
+
+def _listed(name):
+    """A school from the registration list, or '' (never free text)."""
+    name = (name or "").strip()
+    return name if name in config.UNIVERSITIES and name != "Other" else ""
+
+
+def current_school():
+    """?school= link first, then the signed-in student, then the last school
+    used on this device."""
+    name = _listed(request.args.get("school"))
+    if name:
+        return name
+    if session.get("sid") and config.DB_URL:
+        with db_cursor() as cur:
+            cur.execute("SELECT university, university_other_name FROM students WHERE id=%s", (session["sid"],))
+            row = cur.fetchone()
+        if row:
+            return school_name(row)
+    return unquote(request.cookies.get(SCHOOL_COOKIE, ""))[:200]
+
+
+@bp.route("/theme.css")
+def school_theme():
+    """Colors and map location for the current school."""
+    css, name = ":root{}\n", ""
+    try:
+        name = current_school()
+        # Only signed-in students or listed schools can start a paid lookup.
+        if session.get("sid"):
+            ensure_profile(name)
+        css = theme_css(name, get_profile(name))
+    except Exception as e:
+        log_error("misc.school_theme", e)
+    response = Response(css, mimetype="text/css", headers={"Cache-Control": "private, no-store"})
+    if session.get("sid") and name and not session.get("is_demo"):
+        # Lets the sign-in page on this device keep the school's look.
+        response.set_cookie(SCHOOL_COOKIE, quote(name), max_age=31536000, samesite="Lax",
+                            secure=request.is_secure, httponly=True)
+    return response
+
+
+@bp.route("/school-theme")
+def school_theme_preview():
+    """Used by the registration page as soon as a school is picked."""
+    name = _listed(request.args.get("school"))
+    if not name:
+        return jsonify(ready=False, css="")
+    profile = get_profile(name)
+    if not profile and not rate_limited(f"school-look:{request.remote_addr}", max_calls=30, window_seconds=3600):
+        ensure_profile(name)
+    return jsonify(ready=bool(profile), css=theme_css(name, profile) if profile else "")
+
+
+@bp.route("/art/<name>")
+def school_art(name):
+    """The WINK character, dressed in the current school's colors."""
+    if name not in ART:
+        return "", 404
+    try:
+        school = current_school()
+        profile = get_profile(school)
+        # UTEP's colors are the original artwork.
+        if profile and school.lower() != UTEP.lower():
+            data, mimetype = recolored(name, readable(profile["primary_color"], 4.5),
+                                       readable(profile["accent_color"] or "#FF8200", 2.4))
+            response = Response(data, mimetype=mimetype)
+            response.add_etag()
+            response.headers["Cache-Control"] = "private, no-cache"
+            return response.make_conditional(request)
+    except Exception as e:
+        log_error("misc.school_art", e)
+    response = send_file(art_path(name))
+    response.headers["Cache-Control"] = "private, no-cache"
+    return response
+
+
+@bp.after_app_request
+def add_school_theme(response):
+    """Links the school theme into signed-in pages, sign-in and registration."""
+    if ((g.get("student") or request.endpoint in PUBLIC_THEMED) and response.mimetype == "text/html"
+            and request.method == "GET" and not response.direct_passthrough and not response.is_streamed):
+        href = "/theme.css"
+        school = _listed(request.args.get("school"))
+        if school:
+            href += "?school=" + quote(school)
+            response.set_cookie(SCHOOL_COOKIE, quote(school), max_age=31536000, samesite="Lax",
+                                secure=request.is_secure, httponly=True)
+        body = response.get_data(as_text=True)
+        response.set_data(body.replace("</head>", f'<link rel="stylesheet" href="{href}">\n</head>', 1))
+    return response
 
 
 @bp.route("/")
@@ -80,6 +182,45 @@ def manual():
     except Exception as e:
         log_error("misc.manual", e)
         return f"<h2>Something went wrong</h2><p>Please try again, or <form method='POST' action='/logout' style='display:inline'><input type='hidden' name='csrf_token' value='{generate_csrf_token()}'><button type='submit' style='background:none;border:none;padding:0;color:#0645AD;text-decoration:underline;cursor:pointer;font:inherit;'>log out</button></form> and back in.</p>", 500
+
+
+@bp.route("/report-problem", methods=["POST"])
+@login_required
+def report_problem():
+    s = g.student
+    data = request.get_json(silent=True) or {}
+    message = str(data.get("message") or "").strip()[:4000]
+    if not message:
+        return jsonify({"error": "Please describe the problem."}), 400
+    if rate_limited(f"report:{s['id']}", max_calls=10, window_seconds=3600):
+        return jsonify({"error": "Too many reports. Please try again later."}), 429
+    page = str(data.get("page") or "")[:200]
+    context = str(data.get("context") or "")[:400]
+    try:
+        # Saved first, so a report is kept even if the email does not go out.
+        with db_cursor(commit=True) as cur:
+            cur.execute("INSERT INTO events(student_id, event_type, payload) VALUES(%s, 'problem_report', %s)",
+                        (s["id"], json.dumps({"message": message, "page": page, "context": context})))
+    except Exception as e:
+        log_error("misc.report_problem", e)
+        return jsonify({"error": "Something went wrong on our end. Please try again."}), 500
+    send_email(config.SUPPORT_EMAIL, "WINK problem report",
+               f"Student #{s['id']}\nPage: {page}\n{context}\n\n{message}")
+    return jsonify({"success": True})
+
+
+@bp.route("/problem-reports")
+@admin_page_required
+def problem_reports():
+    with db_cursor() as cur:
+        cur.execute("""SELECT e.payload, to_char(e.created_at,'Mon DD YYYY HH24:MI') AS ts, s.email
+                       FROM events e LEFT JOIN students s ON s.id = e.student_id
+                       WHERE e.event_type = 'problem_report' ORDER BY e.id DESC LIMIT 200""")
+        rows = [dict(r) for r in cur.fetchall()]
+    for r in rows:
+        if isinstance(r["payload"], str):
+            r["payload"] = json.loads(r["payload"])
+    return render_template("problem_reports.html", reports=rows)
 
 
 @bp.route("/health")

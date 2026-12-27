@@ -555,6 +555,18 @@ def init_db():
         cur.execute("CREATE INDEX IF NOT EXISTS idx_email_events_email ON email_events(email)")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_email_events_created_at ON email_events(created_at)")
 
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS school_profiles (
+                university TEXT PRIMARY KEY,
+                primary_color TEXT NOT NULL DEFAULT '',
+                accent_color TEXT NOT NULL DEFAULT '',
+                city TEXT NOT NULL DEFAULT '',
+                state TEXT NOT NULL DEFAULT '',
+                domain TEXT NOT NULL DEFAULT '',
+                attempted_at TIMESTAMP NOT NULL DEFAULT NOW()
+            )
+        """)
+
         conn.commit(); cur.close()
         logger.info("DB initialized OK.")
     except Exception as e:

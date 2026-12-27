@@ -17,12 +17,12 @@
       to   { background-position: 40px 0; }
     }
     @keyframes wink-progress-glow {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 130, 0, 0.35); }
-      50%      { box-shadow: 0 0 10px 2px rgba(255, 130, 0, 0.35); }
+      0%, 100% { box-shadow: 0 0 0 0 rgba(var(--school-accent-rgb,255,130,0), 0.35); }
+      50%      { box-shadow: 0 0 10px 2px rgba(var(--school-accent-rgb,255,130,0), 0.35); }
     }
     @keyframes wink-progress-glow-navy {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(0, 40, 85, 0.35); }
-      50%      { box-shadow: 0 0 10px 2px rgba(0, 40, 85, 0.35); }
+      0%, 100% { box-shadow: 0 0 0 0 rgba(var(--school-primary-rgb,0,40,85), 0.35); }
+      50%      { box-shadow: 0 0 10px 2px rgba(var(--school-primary-rgb,0,40,85), 0.35); }
     }
     @keyframes wink-progress-pop {
       0%   { transform: scale(1); }
@@ -45,14 +45,14 @@
       background-size: 40px 100%;
       animation: wink-progress-stripes 0.9s linear infinite, wink-progress-glow 1.6s ease-in-out infinite;
     }
-    .upload-progress-fill { background-color: #FF8200; }
-    .download-progress-fill { background-color: #002855; animation-name: wink-progress-stripes, wink-progress-glow-navy; }
+    .upload-progress-fill { background-color: var(--school-accent,#FF8200); }
+    .download-progress-fill { background-color: var(--school-primary,#002855); animation-name: wink-progress-stripes, wink-progress-glow-navy; }
     .upload-progress-fill.is-done, .download-progress-fill.is-done {
       animation: wink-progress-pop 0.4s ease;
       background-image: none;
     }
     .upload-progress-label, .download-progress-label {
-      margin-top: 6px; font-size: 12px; color: #6b7a99;
+      margin-top: 6px; font-size: 12px; color: #55627d;
       display: flex; align-items: center; gap: 6px;
     }
 
@@ -67,15 +67,15 @@
     }
     .upload-done-sticker.show { display: inline-block; }
     .upload-progress-label .pct, .download-progress-label .pct {
-      font-weight: 700; color: #002855; font-variant-numeric: tabular-nums;
+      font-weight: 700; color: var(--school-primary,#002855); font-variant-numeric: tabular-nums;
     }
 
     .btn-download {
-      background: #eef2fb; color: #002855; border: 1.5px solid #dde3f0;
+      background: #eef2fb; color: var(--school-primary,#002855); border: 1.5px solid #dde3f0;
       border-radius: 8px; padding: 6px 12px; font-size: 13px; font-weight: 700;
       cursor: pointer; margin-right: 6px;
     }
-    .btn-download:hover { background: #dde7fb; border-color: #002855; }
+    .btn-download:hover { background: #dde7fb; border-color: var(--school-primary,#002855); }
 
     .doc-name-text {
       color: inherit;
@@ -85,7 +85,7 @@
     .doc-name-text:hover,
     .doc-name-text:focus-visible {
       text-decoration: underline;
-      color: #FF8200;
+      color: var(--school-accent,#FF8200);
     }
 
     .doctype-cards { gap: 8px; justify-content: center; }
@@ -94,19 +94,19 @@
       align-items: center;
       padding: 6px 8px;
       min-height: 0;
-      border: 4px solid #FF8200;
+      border: 4px solid var(--school-accent,#FF8200);
       border-radius: 8px;
       background: #fff;
       box-shadow: none;
     }
     .doctype-card .doctype-copy { display: flex; flex-direction: column; min-width: 0; }
-    .doctype-card .doctype-title { font-size: 11px; font-weight: 800; color: #002855; line-height: 1.2; }
-    .doctype-card .doctype-desc { font-size: 9.5px; color: #6b7a99; margin-top: 1px; line-height: 1.2; }
+    .doctype-card .doctype-title { font-size: 11px; font-weight: 800; color: var(--school-primary,#002855); line-height: 1.2; }
+    .doctype-card .doctype-desc { font-size: 9.5px; color: #55627d; margin-top: 1px; line-height: 1.2; }
 
     .hero-card {
       background-image:
         linear-gradient(100deg, rgba(255,159,64,0.30) 0%, rgba(255,196,120,0.14) 45%, transparent 75%),
-        url("{{ static_url('images/1786784699860_wink-hero.png') }}");
+        url("/art/documents");
       background-blend-mode: overlay, normal;
     }
 </style>
@@ -146,7 +146,7 @@
         <div class="hero-line-2">Your Course Material</div>
         <p style="margin-bottom:18px;color:#1a1a24;font-weight:500;">
           Upload a syllabus, course calendar, assignment instructions, notes, slides, or hand-outs for each
-          class — the more WINK has, the more specific and accurate its answers get. WINK reads
+          class — the more WINK has, the more specific and accurate her answers get. WINK reads
           PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), plain text, photos and images, and video files,
           of any size. WINK reads the text and describes what it sees in slides, photos and videos.
         </p>
@@ -219,7 +219,7 @@
         <strong>Keep your files current.</strong> If a syllabus, calendar, or any other document changes
         after you upload it — a new due date, a corrected policy, an updated schedule — <strong style="color:#dc2626;">you must upload
         the new version here to replace it</strong>. WINK can only answer from what you've actually given it, so
-        its answers are only as accurate and up to date as your uploaded files.
+        her answers are only as accurate and up to date as your uploaded files.
       </div>
     </div>
 
@@ -310,7 +310,7 @@
     <input type="text" id="doc-search" placeholder="Search by filename or course…" autocomplete="off"
            style="width:100%;padding:10px 14px;border:1.5px solid #dde3f0;border-radius:8px;font-size:14px;margin-bottom:16px;"
            oninput="filterDocLibrary(this.value)" aria-label="Search documents">
-    <div id="doc-search-empty" style="display:none;text-align:center;color:#6b7a99;font-size:14px;padding:24px 0;">No documents match your search.</div>
+    <div id="doc-search-empty" style="display:none;text-align:center;color:#55627d;font-size:14px;padding:24px 0;">No documents match your search.</div>
 
     <div id="library-wrap">
       {% if grouped_docs %}

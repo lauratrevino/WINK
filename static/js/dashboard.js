@@ -1,7 +1,7 @@
     const WINK_COURSE_COLORS = window.WINK_DASHBOARD_DATA.courseColors;
 
     function busyStretchColor(course) {
-      return (WINK_COURSE_COLORS && WINK_COURSE_COLORS[course]) || '#94A3B8';
+      return (WINK_COURSE_COLORS && WINK_COURSE_COLORS[course]) || '#636e7e';
     }
 
     document.querySelectorAll('.doc-item[data-course-color]').forEach(item => {
@@ -250,7 +250,7 @@
           const weekBlocks = weekNums.map(weekNum => {
             const rows = byWeek[weekNum].map(itemRowHtml).join('');
             return `<div style="margin-bottom:10px;">
-                      <div style="font-size:17px;font-weight:700;color:#6b7a99;margin-bottom:4px;">
+                      <div style="font-size:17px;font-weight:700;color:#55627d;margin-bottom:4px;">
                         Week ${weekNum}
                       </div>
                       <div class="deadline-list">${rows}</div>
@@ -258,7 +258,7 @@
           }).join('');
 
           return `<div style="margin-bottom:18px;">
-                    <div style="font-size:13px;font-weight:700;color:#002855;margin-bottom:8px;">
+                    <div style="font-size:13px;font-weight:700;color:var(--school-primary,#002855);margin-bottom:8px;">
                       ${escapeHtml(monthLabel)}
                     </div>
                     ${weekBlocks}
@@ -288,7 +288,7 @@
       const body = document.getElementById('study-plan-body');
       try {
         const res = await fetch('/study-plan?weeks=4');
-        if (!res.ok) { body.innerHTML = '<div style="color:#6b7a99;font-size:13px;">Couldn\'t load your study plan.</div>'; return; }
+        if (!res.ok) { body.innerHTML = '<div style="color:#55627d;font-size:13px;">Couldn\'t load your study plan.</div>'; return; }
         const data = await res.json();
         const weeks = data.weeks || [];
         // Local date components, not new Date().toISOString() — that
@@ -306,11 +306,11 @@
              </div>`
           ).join('');
           const reviewLine = w.questions_due_for_review > 0
-            ? `<div style="font-size:12px;color:#FF8200;font-weight:600;margin-top:6px;">📚 ${w.questions_due_for_review} practice question${w.questions_due_for_review !== 1 ? 's' : ''} due for review</div>`
+            ? `<div style="font-size:12px;color:var(--school-accent,#FF8200);font-weight:600;margin-top:6px;">📚 ${w.questions_due_for_review} practice question${w.questions_due_for_review !== 1 ? 's' : ''} due for review</div>`
             : '';
           return `<div style="margin-bottom:16px;">
-                    <div style="font-size:12px;font-weight:700;color:#6b7a99;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px;">${label}</div>
-                    ${items ? `<div class="deadline-list">${items}</div>` : '<div style="font-size:13px;color:#9ca3af;">Nothing due.</div>'}
+                    <div style="font-size:12px;font-weight:700;color:#55627d;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px;">${label}</div>
+                    ${items ? `<div class="deadline-list">${items}</div>` : '<div style="font-size:13px;color:#636e7e;">Nothing due.</div>'}
                     ${reviewLine}
                   </div>`;
         }).join('');
@@ -324,7 +324,7 @@
           if (dateEl) dateEl.style.background = color;
         });
       } catch (e) {
-        body.innerHTML = '<div style="color:#6b7a99;font-size:13px;">Couldn\'t load your study plan.</div>';
+        body.innerHTML = '<div style="color:#55627d;font-size:13px;">Couldn\'t load your study plan.</div>';
       }
     }
 

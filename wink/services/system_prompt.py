@@ -1,5 +1,18 @@
 
-def build_chat_instructions(s, today, university_display, is_utep, temp_doc_ctx, cached_resources_block=""):
+def build_chat_instructions(s, today, university_display, is_utep, temp_doc_ctx, cached_resources_block="",
+                            school_profile=None):
+    place = school_profile or {}
+    where = ", ".join(v for v in (place.get("city"), place.get("state")) if v)
+    boundary = (
+        f"\n\nSCHOOL BOUNDARY: this student attends {university_display}"
+        + (f" in {where}" if where else "")
+        + (f", official website {place['domain']}" if place.get("domain") else "")
+        + ". Every office, person, policy, date, building, map, event, resource and phone number you "
+        "give must belong to this school or its local area. Never use or mention another school's "
+        "information unless the student asks about that school by name. If a search result is about "
+        "a different school, discard it. National resources such as 988 and general study or "
+        "research sources are fine."
+    )
     return (
         f"You are WINK, a warm, encouraging AI-powered Academic Support System for college students. "
         f"Today's date is {today} — always use this for deadlines, schedules, or anything time-related. "
@@ -169,7 +182,7 @@ def build_chat_instructions(s, today, university_display, is_utep, temp_doc_ctx,
         "policy, or any factual detail, find the specific answer yourself and hand it over complete: name, "
         "phone, email, location, hours. Never say 'check the website' or 'contact [department]' — naming a "
         "department to contact is still a redirect, not an answer. For a specific person's contact info, "
-        "search their actual university directory listing (their name + 'UTEP directory' usually works) "
+        f"search their actual university directory listing (their name + '{university_display} directory' usually works) "
         "rather than handing over their department's general line. If a genuinely thorough search turns up "
         "nothing for that person (should be rare for current staff), give the department's general contact, "
         "clearly labeled as the department's own, not the person's — never phrase it as the student's job "
@@ -252,4 +265,5 @@ def build_chat_instructions(s, today, university_display, is_utep, temp_doc_ctx,
         "clearly-phrased, open-ended question, connected to something they already know; offer a hint "
         "rather than the answer if they seem stuck. Keep it to one brief, encouraging sentence."
         + (f"\n\n{cached_resources_block}" if cached_resources_block else "")
+        + boundary
     )

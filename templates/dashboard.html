@@ -15,11 +15,11 @@
     .encouragement-card {
       display: flex; align-items: flex-start; gap: 14px;
       background: linear-gradient(135deg, #fff7ed 0%, #fff 60%);
-      border: 1px solid #FF8200; margin-bottom: 20px; padding: 16px 20px;
+      border: 1px solid var(--school-accent,#FF8200); margin-bottom: 20px; padding: 16px 20px;
     }
     .encouragement-icon { font-size: 28px; line-height: 1; flex-shrink: 0; }
-    .encouragement-text { font-size: 14.5px; color: #002855; font-weight: 600; line-height: 1.5; font-style: italic; }
-    .encouragement-source { font-size: 12px; color: #6b7a99; margin-top: 6px; }
+    .encouragement-text { font-size: 14.5px; color: var(--school-primary,#002855); font-weight: 600; line-height: 1.5; font-style: italic; }
+    .encouragement-source { font-size: 12px; color: #55627d; margin-top: 6px; }
   </style>
 </head>
 <body>
@@ -74,15 +74,15 @@
         <div class="card-header">
           <div class="card-title">📅 What's Due This Week</div>
           <div style="display:flex;align-items:center;gap:14px;">
-            <button onclick="rebuildDeadlines(this)" style="font-size:12px;font-weight:600;color:#FF8200;background:none;border:none;cursor:pointer;">🔄 Rebuild from documents</button>
-            <a href="/calendar-page" style="font-size:13px;color:#FF8200;text-decoration:none;font-weight:600;white-space:nowrap;">View Calendar →</a>
+            <button onclick="rebuildDeadlines(this)" style="font-size:12px;font-weight:600;color:var(--school-accent,#FF8200);background:none;border:none;cursor:pointer;">🔄 Rebuild from documents</button>
+            <a href="/calendar-page" style="font-size:13px;color:var(--school-accent,#FF8200);text-decoration:none;font-weight:600;white-space:nowrap;">View Calendar →</a>
           </div>
         </div>
         <div class="card-body">
           {% if upcoming_deadlines %}
             <div class="deadline-list" id="due-week-list">
               {% for d in upcoming_deadlines %}
-              <a href="/calendar-page?date={{ d.due_date }}" class="deadline-item{{ ' completed' if d.completed else '' }}" data-course-color="{{ course_colors.get(d.course, '#94A3B8') }}" style="text-decoration:none;color:inherit;">
+              <a href="/calendar-page?date={{ d.due_date }}" class="deadline-item{{ ' completed' if d.completed else '' }}" data-course-color="{{ course_colors.get(d.course, '#636e7e') }}" style="text-decoration:none;color:inherit;">
                 <div class="deadline-date">{{ d.due_date[5:10] }}</div>
                 <div>
                   <div class="deadline-name">{{ '✓ ' if d.completed else '' }}{{ d.title }}</div>
@@ -122,7 +122,7 @@
         <div class="progress-summary-link">View My Progress →</div>
       </a>
 
-      <div class="card" id="conflict-card" style="display:none;grid-column:1 / -1;border-top:3px solid #FF8200;">
+      <div class="card" id="conflict-card" style="display:none;grid-column:1 / -1;border-top:3px solid var(--school-accent,#FF8200);">
         <div class="card-header">
           <div class="card-title" style="font-size:17px;"><span style="font-size:3em;vertical-align:-9px;">⚠️</span> Busy Stretch Ahead!!</div>
         </div>
@@ -132,10 +132,10 @@
       <div class="card" style="grid-column:1 / -1;">
         <div class="card-header">
           <div class="card-title">🗓️ Study Plan — Next 4 Weeks</div>
-          <a href="/practice-page" style="font-size:13px;color:#FF8200;text-decoration:none;font-weight:600;white-space:nowrap;">Review practice questions →</a>
+          <a href="/practice-page" style="font-size:13px;color:var(--school-accent,#FF8200);text-decoration:none;font-weight:600;white-space:nowrap;">Review practice questions →</a>
         </div>
         <div class="card-body" id="study-plan-body">
-          <div style="color:#6b7a99;font-size:13px;">Loading…</div>
+          <div style="color:#55627d;font-size:13px;">Loading…</div>
         </div>
       </div>
 
@@ -144,13 +144,13 @@
     <div class="card" style="margin-bottom:24px;">
       <div class="card-header">
         <div class="card-title">📄 Uploaded Documents</div>
-        <a href="/documents" style="font-size:13px;color:#FF8200;text-decoration:none;font-weight:600;">View all →</a>
+        <a href="/documents" style="font-size:13px;color:var(--school-accent,#FF8200);text-decoration:none;font-weight:600;">View all →</a>
       </div>
       <div class="card-body">
         {% if docs %}
           <div class="doc-list">
             {% for doc in docs[:4] %}
-            <div class="doc-item" data-course-color="{{ course_colors.get(doc.course, '#94A3B8') }}">
+            <div class="doc-item" data-course-color="{{ course_colors.get(doc.course, '#636e7e') }}">
               <div class="doc-icon">
                 <svg class="doc-icon-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M6 2a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6H6z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
@@ -167,7 +167,7 @@
         {% else %}
           <div class="doc-empty">
             <div style="font-size:32px;margin-bottom:8px;">📭</div>
-            No documents yet — <a href="/documents" style="color:#FF8200;font-weight:600;">upload your first one!</a>
+            No documents yet — <a href="/documents" style="color:var(--school-accent,#FF8200);font-weight:600;">upload your first one!</a>
           </div>
         {% endif %}
       </div>
@@ -201,7 +201,7 @@
                   <span class="badge" style="background:#dcfce7;color:#166534;margin-left:8px;">✓ Verified</span>
                 {% else %}
                   <span class="badge" style="background:#fef2f2;color:#b91c1c;margin-left:8px;">Not verified</span>
-                  <button onclick="resendVerification(this)" style="background:none;border:none;color:#FF8200;font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;margin-left:8px;padding:0;">Resend email</button>
+                  <button onclick="resendVerification(this)" style="background:none;border:none;color:var(--school-accent,#FF8200);font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;margin-left:8px;padding:0;">Resend email</button>
                 {% endif %}
                 </span>
               </div>
@@ -249,7 +249,7 @@
         </div>
         <div id="profile-edit-actions" style="display:none;margin-top:14px;gap:10px;">
           <button onclick="saveProfileEdit()" class="btn-cta btn-orange" style="padding:8px 18px;font-size:13px;">Save</button>
-          <button onclick="toggleProfileEdit(false)" style="padding:8px 18px;font-size:13px;font-weight:600;color:#6b7a99;background:none;border:1px solid #dde3f0;border-radius:7px;cursor:pointer;">Cancel</button>
+          <button onclick="toggleProfileEdit(false)" style="padding:8px 18px;font-size:13px;font-weight:600;color:#55627d;background:none;border:1px solid #dde3f0;border-radius:7px;cursor:pointer;">Cancel</button>
         </div>
         <div style="margin-top:20px;padding-top:16px;border-top:1px solid #f0f2f8;">
           <button id="delete-account-btn" onclick="openDeleteAccountModal()" style="background:none;border:1px solid #fecaca;color:#b91c1c;font-size:12px;font-weight:600;padding:6px 12px;border-radius:7px;cursor:pointer;">Delete My Account</button>
@@ -259,12 +259,12 @@
 
     <div class="wink-modal-overlay" id="delete-account-modal" onclick="if(event.target===this) closeDeleteAccountModal()">
       <div class="wink-modal-card" role="dialog" aria-modal="true">
-        <h2 style="font-size:17px;color:#002855;margin-bottom:10px;">Delete Your Account</h2>
+        <h2 style="font-size:17px;color:var(--school-primary,#002855);margin-bottom:10px;">Delete Your Account</h2>
         <p style="font-size:13px;color:#444;line-height:1.6;margin-bottom:12px;">
           This will immediately sign you out, block you from logging back in, and
           replace your name and email with a non-identifying label — this part is
           permanent and can't be undone. Your past questions, answers, and uploaded
-          materials are kept only in that de-identified form, as Beta usage data, as
+          materials are kept only in that de-identified form, as usage data, as
           described in the
           <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.
         </p>
@@ -272,7 +272,7 @@
                style="width:100%;padding:9px 12px;border:1.5px solid #dde3f0;border-radius:8px;font-size:14px;margin-bottom:8px;">
         <div id="delete-account-error" style="color:#b91c1c;font-size:12px;margin-bottom:10px;display:none;"></div>
         <div style="display:flex;gap:10px;justify-content:flex-end;">
-          <button onclick="closeDeleteAccountModal()" style="padding:9px 16px;border-radius:7px;font-size:13px;font-weight:600;background:#eef0f6;color:#002855;border:none;cursor:pointer;">Cancel</button>
+          <button onclick="closeDeleteAccountModal()" style="padding:9px 16px;border-radius:7px;font-size:13px;font-weight:600;background:#eef0f6;color:var(--school-primary,#002855);border:none;cursor:pointer;">Cancel</button>
           <button id="delete-account-confirm-btn" onclick="confirmDeleteAccount()" style="padding:9px 16px;border-radius:7px;font-size:13px;font-weight:700;background:#b91c1c;color:#fff;border:none;cursor:pointer;">Delete My Account</button>
         </div>
       </div>

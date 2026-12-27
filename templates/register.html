@@ -15,7 +15,7 @@
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; display: block; }
     .register-bg {
       position: fixed; inset: 0; z-index: -2;
-      background-image: url("{{ static_url('images/login-hero.jpg') }}");
+      background-image: url("/art/register");
       background-size: cover;
       background-position: center center;
     }
@@ -41,19 +41,19 @@
     .register-card-wrap { width: 100%; max-width: 428px; }
     .register-brand { text-align: center; margin-bottom: 14px; }
     .register-brand .wordmark {
-      font-size: 30px; font-weight: 900; color: #002855; letter-spacing: -1px;
+      font-size: 30px; font-weight: 900; color: var(--school-primary,#002855); letter-spacing: -1px;
       font-family: Georgia, "Times New Roman", serif; line-height: 1;
       text-shadow: 0 2px 10px rgba(255,255,255,0.85);
     }
     .register-brand .brand-sub {
-      font-size: 13px; font-weight: 700; color: #002855; opacity: 0.82; margin-top: 2px;
+      font-size: 13px; font-weight: 700; color: var(--school-primary,#002855); opacity: 0.82; margin-top: 2px;
       text-shadow: 0 1px 8px rgba(255,255,255,0.85);
     }
     .register-card {
       background: linear-gradient(160deg, #ffffff 0%, #ffffff 55%, #fff7ec 100%);
       border-radius: 20px;
       border-top: 6px solid transparent;
-      border-image: linear-gradient(90deg, #FF8200, #ffb347, #002855) 1;
+      border-image: linear-gradient(90deg, var(--school-accent,#FF8200), var(--school-accent,#ffb347), var(--school-primary,#002855)) 1;
       box-shadow: 0 20px 60px rgba(0,20,50,0.28), 0 2px 8px rgba(0,20,50,0.10);
       padding: 22px 24px 16px;
       position: relative;
@@ -64,11 +64,11 @@
       content: ''; position: absolute; border-radius: 50%; pointer-events: none;
     }
     .register-card::before {
-      width: 220px; height: 220px; background: radial-gradient(circle, rgba(255,130,0,0.18), transparent 70%);
+      width: 220px; height: 220px; background: radial-gradient(circle, rgba(var(--school-accent-rgb,255,130,0),0.18), transparent 70%);
       top: -80px; right: -80px;
     }
     .register-card::after {
-      width: 200px; height: 200px; background: radial-gradient(circle, rgba(0,40,85,0.14), transparent 70%);
+      width: 200px; height: 200px; background: radial-gradient(circle, rgba(var(--school-primary-rgb,0,40,85),0.14), transparent 70%);
       bottom: -70px; left: -70px;
     }
     .register-card-blob-3 {
@@ -80,22 +80,22 @@
     .register-card > .register-card-blob-3 { position: absolute; }
 
     .auth-card-header { text-align: center; margin-bottom: 6px; }
-    .auth-card-header h1 { font-size: 18px; font-weight: 800; color: #002855; margin: 0 0 3px; }
-    .auth-card-header p { font-size: 11.5px; color: #6b7a99; margin: 0; }
+    .auth-card-header h1 { font-size: 18px; font-weight: 800; color: var(--school-primary,#002855); margin: 0 0 3px; }
+    .auth-card-header p { font-size: 11.5px; color: #55627d; margin: 0; }
     .auth-card-header-underline {
       width: 40px; height: 3px; margin: 8px auto 10px; border-radius: 999px;
-      background: linear-gradient(90deg, #FF8200, #002855);
+      background: linear-gradient(90deg, var(--school-accent,#FF8200), var(--school-primary,#002855));
     }
 
     .form-section-label {
       display: flex; align-items: center; gap: 8px;
       font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
-      color: #FF8200; margin: 12px 0 6px;
+      color: var(--school-accent,#FF8200); margin: 12px 0 6px;
     }
     .form-section-label:first-of-type { margin-top: 0; }
     .form-section-label::before {
       content: ''; width: 18px; height: 3px; border-radius: 999px;
-      background: linear-gradient(90deg, #FF8200, #002855);
+      background: linear-gradient(90deg, var(--school-accent,#FF8200), var(--school-primary,#002855));
     }
 
     .alert-danger {
@@ -107,16 +107,16 @@
     .form-row .form-group { flex: 1; min-width: 0; }
     .form-group { margin-bottom: 8px; }
     .form-group label {
-      display: block; font-size: 11.5px; font-weight: 700; color: #002855;
+      display: block; font-size: 11.5px; font-weight: 700; color: var(--school-primary,#002855);
       margin-bottom: 3px; letter-spacing: .01em;
     }
     .form-group input, .form-group select {
       width: 100%; padding: 7px 10px; border: 1.5px solid #dde3f0; border-radius: 8px;
-      font-size: 13px; color: #002855; background: #f8f9ff; outline: none;
+      font-size: 13px; color: var(--school-primary,#002855); background: #f8f9ff; outline: none;
       font-family: inherit; transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
     }
     .form-group input:focus, .form-group select:focus {
-      border-color: #FF8200; background: #ffffff; box-shadow: 0 0 0 3px rgba(255,130,0,0.12);
+      border-color: var(--school-accent,#FF8200); background: #ffffff; box-shadow: 0 0 0 3px rgba(var(--school-accent-rgb,255,130,0),0.12);
     }
 
     /* University combobox — replaces a plain <select> with 2,338 options
@@ -134,42 +134,42 @@
       position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 20;
       margin: 0; padding: 4px; list-style: none;
       background: #fff; border: 1.5px solid #dde3f0; border-radius: 10px;
-      box-shadow: 0 12px 32px rgba(0,40,85,0.16);
+      box-shadow: 0 12px 32px rgba(var(--school-primary-rgb,0,40,85),0.16);
       max-height: 260px; overflow-y: auto;
     }
     .uni-combobox-listbox[hidden] { display: none; }
     .uni-combobox-option {
-      padding: 9px 11px; border-radius: 7px; font-size: 14px; color: #002855;
+      padding: 9px 11px; border-radius: 7px; font-size: 14px; color: var(--school-primary,#002855);
       cursor: pointer; scroll-margin-block: 4px;
     }
-    .uni-combobox-option.is-active { background: #fff3e6; color: #FF8200; }
+    .uni-combobox-option.is-active { background: #fff3e6; color: var(--school-accent,#FF8200); }
     .uni-combobox-option[aria-selected="true"] { font-weight: 700; }
-    .uni-combobox-empty { padding: 9px 11px; font-size: 13px; color: #9ca3af; font-style: italic; }
+    .uni-combobox-empty { padding: 9px 11px; font-size: 13px; color: #636e7e; font-style: italic; }
 
     .field-with-icon { position: relative; display: flex; align-items: center; }
     .field-with-icon input { padding-right: 34px; }
     .field-icon-btn {
       position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
       background: none; border: none; cursor: pointer; padding: 4px 6px;
-      font-size: 13px; line-height: 1; color: #6b7a99; border-radius: 4px;
+      font-size: 13px; line-height: 1; color: #55627d; border-radius: 4px;
       display: inline-flex; align-items: center; justify-content: center;
     }
-    .field-icon-btn:hover { color: #002855; background: rgba(0,40,85,0.06); }
+    .field-icon-btn:hover { color: var(--school-primary,#002855); background: rgba(var(--school-primary-rgb,0,40,85),0.06); }
 
     .btn-submit {
       width: 100%; padding: 10px; margin-top: 4px;
-      background: linear-gradient(135deg, #FF8200 0%, #ff9a2e 55%, #ffb347 100%);
+      background: linear-gradient(135deg, var(--school-accent,#FF8200) 0%, var(--school-accent,#ff9a2e) 55%, var(--school-accent,#ffb347) 100%);
       color: #fff; font-size: 14px; font-weight: 800;
       border: none; border-radius: 10px; cursor: pointer;
-      box-shadow: 0 6px 20px rgba(255,130,0,0.38);
+      box-shadow: 0 6px 20px rgba(var(--school-accent-rgb,255,130,0),0.38);
       transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
-    .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 26px rgba(255,130,0,0.48); }
+    .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 26px rgba(var(--school-accent-rgb,255,130,0),0.48); }
     .btn-submit:active { transform: translateY(0); }
 
-    .auth-alt { text-align: center; font-size: 12px; color: #6b7a99; margin-top: 8px; }
-    .auth-alt a { color: #002855; font-weight: 700; text-decoration: none; }
-    .auth-alt a:hover { color: #FF8200; }
+    .auth-alt { text-align: center; font-size: 12px; color: #55627d; margin-top: 8px; }
+    .auth-alt a { color: var(--school-primary,#002855); font-weight: 700; text-decoration: none; }
+    .auth-alt a:hover { color: var(--school-accent,#FF8200); }
     .verify-email-msg {
       margin-top: 10px; padding: 10px 14px;
       background: #eaf7ee; border: 1.5px solid #7fce9a; border-left: 4px solid #2e9e52;
@@ -178,10 +178,10 @@
 
     .back-link {
       display: block; text-align: center; margin-top: 8px; padding-top: 8px;
-      border-top: 1px solid #eef0f6; font-size: 11px; color: #9ca3af;
+      border-top: 1px solid #eef0f6; font-size: 11px; color: #636e7e;
       text-decoration: none; transition: color 0.15s;
     }
-    .back-link:hover { color: #002855; }
+    .back-link:hover { color: var(--school-primary,#002855); }
 
     @media (max-width: 480px) {
       .register-card { padding: 22px 18px 16px; border-radius: 16px; }
@@ -199,19 +199,19 @@
 
     .skip-link {
       position: absolute; top: -60px; left: 12px; z-index: 1000;
-      background: #002855; color: #fff; padding: 10px 18px; border-radius: 8px;
+      background: var(--school-primary,#002855); color: #fff; padding: 10px 18px; border-radius: 8px;
       font-size: 13px; font-weight: 700; text-decoration: none; transition: top 0.15s;
     }
     .skip-link:focus { top: 12px; }
 
     .form-group input:focus-visible, .form-group select:focus-visible,
     .btn-submit:focus-visible, .auth-alt a:focus-visible, .back-link:focus-visible {
-      outline: 2px solid #002855; outline-offset: 2px;
+      outline: 2px solid var(--school-primary,#002855); outline-offset: 2px;
     }
     .required-marker { color: #b91c1c; margin-left: 2px; }
-    .pw-hint { font-size: 11px; color: #9ca3af; margin-top: 4px; padding-left: 16px; }
+    .pw-hint { font-size: 11px; color: #636e7e; margin-top: 4px; padding-left: 16px; }
     .pw-hint li { margin-top: 2px; }
-    .field-hint { font-size: 11.5px; color: #9ca3af; margin-top: 5px; line-height: 1.4; }
+    .field-hint { font-size: 11.5px; color: #636e7e; margin-top: 5px; line-height: 1.4; }
     .waitlist-done { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; border-radius: 10px; padding: 14px 16px; font-size: 14px; line-height: 1.5; margin: 8px 0 12px; }
     .waitlist-done a { color: #065f46; font-weight: 700; }
     @media (prefers-reduced-motion: reduce) {
@@ -228,29 +228,29 @@
       width: 100%; max-width: 720px; max-height: 90vh; overflow: hidden;
       background: #fff; border-radius: 20px;
       box-shadow: 0 24px 80px rgba(0,20,50,.38);
-      border-top: 7px solid #FF8200;
+      border-top: 7px solid var(--school-accent,#FF8200);
       display: flex; flex-direction: column;
     }
     .terms-header {
       padding: 22px 26px 15px;
-      background: linear-gradient(135deg, #002855 0%, #083e72 100%);
+      background: linear-gradient(135deg, var(--school-primary,#002855) 0%, #083e72 100%);
       color: #fff;
     }
     .terms-header h2 { margin: 0 0 5px; font-size: 22px; }
     .terms-header p { margin: 0; font-size: 12.5px; opacity: .9; }
-    .terms-header p .before-highlight { font-weight: 800; color: #FF8200; font-size: 20.5px; }
+    .terms-header p .before-highlight { font-weight: 800; color: var(--school-accent,#FF8200); font-size: 20.5px; }
     .terms-scroll {
       padding: 20px 26px; overflow-y: auto; line-height: 1.55;
       color: #26364f; font-size: 13px;
     }
-    .terms-scroll h3 { color: #002855; font-size: 15px; margin: 18px 0 6px; }
+    .terms-scroll h3 { color: var(--school-primary,#002855); font-size: 15px; margin: 18px 0 6px; }
     .terms-scroll h3:first-child { margin-top: 0; }
     .terms-scroll ul { padding-left: 20px; }
     .terms-data-box {
-      background: #fff7ec; border: 2px solid #FF8200; border-radius: 12px;
+      background: #fff7ec; border: 2px solid var(--school-accent,#FF8200); border-radius: 12px;
       padding: 14px 16px; margin: 12px 0;
     }
-    .terms-data-box strong { color: #002855; }
+    .terms-data-box strong { color: var(--school-primary,#002855); }
     .terms-consents {
       padding: 16px 26px 20px; border-top: 1px solid #e5e9f2;
       background: #f8f9ff;
@@ -259,17 +259,17 @@
       display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px;
       color: #26364f; font-size: 12.5px; line-height: 1.45;
     }
-    .consent-row input { width: 18px; height: 18px; margin-top: 1px; accent-color: #FF8200; flex: 0 0 auto; }
+    .consent-row input { width: 18px; height: 18px; margin-top: 1px; accent-color: var(--school-accent,#FF8200); flex: 0 0 auto; }
     .terms-actions { display: flex; gap: 10px; margin-top: 14px; }
     .terms-agree-btn {
       flex: 1; padding: 11px 14px; border: 0; border-radius: 10px;
-      background: linear-gradient(135deg, #FF8200, #ff9a2e); color: #fff;
+      background: linear-gradient(135deg, var(--school-accent,#FF8200), var(--school-accent,#ff9a2e)); color: #fff;
       font-weight: 800; cursor: pointer;
     }
     .terms-agree-btn:disabled { opacity: .45; cursor: not-allowed; }
     .terms-cancel-btn {
       padding: 11px 16px; border-radius: 10px; border: 1.5px solid #cbd3e1;
-      background: #fff; color: #002855; font-weight: 700; cursor: pointer;
+      background: #fff; color: var(--school-primary,#002855); font-weight: 700; cursor: pointer;
     }
     @media (max-width: 600px) {
       .terms-card { max-height: 94vh; border-radius: 14px; }
@@ -296,8 +296,8 @@
 
         <div class="auth-card-header">
           {% if beta_full %}
-          <h1 id="register-heading">The Beta is full 🧡</h1>
-          <p>My WINK has reached its Beta capacity for now. Join the waitlist and you'll be invited as soon as a spot opens.</p>
+          <h1 id="register-heading">Registration is full 🧡</h1>
+          <p>My WINK has reached its capacity for now. Join the waitlist and you'll be invited as soon as a spot opens.</p>
           {% else %}
           <h1 id="register-heading">Create your account 🎓</h1>
           <p>Set up WINK in under a minute.</p>
@@ -469,16 +469,17 @@
   <div class="terms-overlay" id="terms-overlay" role="dialog" aria-modal="true" aria-labelledby="terms-title">
     <div class="terms-card">
       <div class="terms-header">
-        <h2 id="terms-title">My WINK Beta Terms</h2>
-        <p>Please read this information <span class="before-highlight">before</span> creating your account. (<a href="/terms" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline;">View the full Terms of Use</a> and <a href="/privacy" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline;">Privacy Policy</a> in a new tab.)</p>
+        <h2 id="terms-title">Terms of Service</h2>
+        <p>Please read this information <span class="before-highlight">before</span> creating your account. (<a href="/terms" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline;">View the full Terms of Service</a> and <a href="/privacy" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline;">Privacy Policy</a> in a new tab.)</p>
       </div>
-      <div class="terms-scroll">
+      <div class="terms-scroll" id="terms-scroll" tabindex="0">
 {% include "_beta_terms_summary.html" %}
       </div>
       <div class="terms-consents">
+        <p id="terms-hint" role="status">Scroll to the end of the Terms of Service to agree.</p>
         <label class="consent-row">
           <input type="checkbox" id="terms-check" name="terms_agree" form="register-form" aria-required="true">
-          <span><strong>I have read and agree to the My WINK Beta Terms of Use and Privacy Policy, including the Beta data collection described above.</strong><span class="required-marker" aria-hidden="true">*</span><span class="sr-only"> (required)</span></span>
+          <span><strong>I have read and agree to the My WINK Terms of Service and Privacy Policy, including the data collection described above.</strong><span class="required-marker" aria-hidden="true">*</span><span class="sr-only"> (required)</span></span>
         </label>
         <div class="terms-actions">
           <button type="button" class="terms-cancel-btn" id="terms-cancel">Cancel</button>

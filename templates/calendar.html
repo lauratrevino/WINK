@@ -12,8 +12,8 @@
     <link rel="stylesheet" href="{{ static_url('css/calendar.css') }}">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <style nonce="{{ csp_nonce() }}">
-    .cal-instructions { margin: 4px 0 0; color: #6b7a99; font-size: 14px; font-weight: bold; text-align: center; }
-    .day-item-actions button[data-action="restore-original"] { color: #002855; }
+    .cal-instructions { margin: 4px 0 0; color: #55627d; font-size: 14px; font-weight: bold; text-align: center; }
+    .day-item-actions button[data-action="restore-original"] { color: var(--school-primary,#002855); }
   </style>
 </head>
 <body>
@@ -55,7 +55,7 @@
     <div class="empty-state" id="empty-state" style="display:none;">
       <span class="empty-icon">📭</span>
       <h3>No deadlines found yet</h3>
-      <p>Upload a syllabus with a schedule of due dates on the <a href="/documents" style="color:#FF8200;font-weight:600;">Documents</a> page, and WINK will plot them here automatically.</p>
+      <p>Upload a syllabus with a schedule of due dates on the <a href="/documents" style="color:var(--school-accent,#FF8200);font-weight:600;">Documents</a> page, and WINK will plot them here automatically.</p>
     </div>
   </div>
 

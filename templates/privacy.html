@@ -10,7 +10,7 @@
 <title>Privacy Policy | My WINK</title>
 <style nonce="{{ csp_nonce() }}">
   :root {
-    --navy: #002855; --orange: #FF8200; --muted: #6b7a99; --gray-text: #26364f;
+    --navy: var(--school-primary,#002855); --orange: var(--school-accent,#FF8200); --muted: #55627d; --gray-text: #26364f;
   }
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -45,7 +45,7 @@
   }
   .info-title-band {
     margin: 0 -28px 22px; padding: 13px 28px 11px;
-    background: linear-gradient(135deg, #002855 0%, #0b477e 100%);
+    background: linear-gradient(135deg, var(--school-primary,#002855) 0%, var(--school-primary,#0B477E) 100%);
     border-bottom: 5px solid var(--orange); color: #fff;
   }
   .info-title-band h2 { color: #fff; margin: 2px 0 0; font-size: 19px; }
@@ -73,12 +73,12 @@
     <button type="button" class="wink-modal-close" id="page-modal-close" aria-label="Close">&times;</button>
     <div class="info-modal-content">
       <div class="info-title-band">
-        <span class="info-kicker">My WINK Beta</span>
+        <span class="info-kicker">My WINK</span>
         <h2>Privacy Policy</h2>
       </div>
       <p class="updated">Effective Date: {{ updated_date }}</p>
 
-      <p>My WINK is a free, AI-powered academic support platform for college students, currently in <strong>Beta</strong> from October 1, 2026 through December 31, 2026. WINK is its AI academic coach. This page explains what information is collected, how it is used and shared, and how it is protected.</p>
+      <p>My WINK is a free, AI-powered academic support platform for college students. WINK is its AI academic coach. This page explains what information is collected, how it is used and shared, and how it is protected.</p>
 
       <h3>My WINK Is Independently Developed and Operated</h3>
       <p>My WINK is independently designed, built, and administered by Dr. Laura L. Trevino. It is not a service of any university.</p>
@@ -92,12 +92,12 @@
         <li><strong>Account information:</strong> name, email address, and password (stored only as a secure hash, never in plain text).</li>
         <li><strong>Academic profile:</strong> university, classification, major, first-generation status, and preferred reply language.</li>
         <li><strong>Uploaded documents:</strong> course materials you upload, such as syllabi, calendars, and assignments.</li>
-        <li><strong>Your activity:</strong> questions and messages you send, WINK's responses, deadlines, practice and grade-calculator entries, and ratings you give answers.</li>
+        <li><strong>Your activity:</strong> questions and messages you send, WINK's responses, deadlines, practice and grade-calculator entries, and problem reports you send.</li>
         <li><strong>Usage data:</strong> pages visited, time spent, features used, and similar activity.</li>
       </ul>
 
-      <h3>Beta Data Collection</h3>
-      <p>Because My WINK is in Beta, the information above is collected and used to:</p>
+      <h3>Data Collection</h3>
+      <p>The information above is collected and used to:</p>
       <ul>
         <li>Provide WINK to you: answer your questions, read your course materials, track deadlines, and show your progress.</li>
         <li>Find and fix problems and improve WINK's accuracy, features, and ease of use.</li>
@@ -118,7 +118,7 @@
       <p>WINK uses reasonable technical and organizational safeguards, including hashed passwords, encrypted connections, strict browser security controls, protection against forged requests, and limits on repeated sign-in attempts. No internet service can guarantee absolute security.</p>
 
       <h3>Data Retention and Deletion</h3>
-      <p>Your data is kept while your account is active. You can delete your account at any time from your Dashboard: your name and email are removed immediately, your password stops working, and you are signed out. Your past activity is kept only in de-identified form, as Beta usage data. Conversations you delete are permanently removed after 3 months.</p>
+      <p>Your data is kept while your account is active. You can delete your account at any time from your Dashboard: your name and email are removed immediately, your password stops working, and you are signed out. Your past activity is kept only in de-identified form, as usage data. Conversations you delete are permanently removed after 3 months.</p>
 
       <h3>Accuracy of AI Responses</h3>
       <p>AI can make mistakes. Verify important academic information using official course materials, instructors, advisors, or university systems.</p>

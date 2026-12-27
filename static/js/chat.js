@@ -1,3 +1,8 @@
+// Reads a school setting from /theme.css.
+function schoolVar(name, fallback) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+}
+
     // The nonce this page was rendered with (Jinja's csp_nonce(), passed
     // through from templates/chat.html's small inline bridge script as
     // window.WINK_CHAT_DATA.cspNonce) — same value the response's CSP
@@ -301,7 +306,12 @@
       // but there's no reason to ALSO hand Google the referring WINK page
       // URL on every embed. This stops that second, avoidable leak.
       html = html.replace(/\[\[\s*map:\s*([^\]]+)\]\]/gi, (m, query) => {
-        const q = encodeURIComponent(query.trim());
+        // Keep every map at the student's own school and city.
+        const place = schoolVar('--school-place', '').replace(/^"|"$/g, '');
+        let target = query.trim();
+        const school = place.split(',')[0];
+        if (school && !target.toLowerCase().includes(school.toLowerCase())) target += ', ' + place;
+        const q = encodeURIComponent(target);
         return stash(`<div class="wink-embed wink-map"><iframe src="https://www.google.com/maps?q=${q}&output=embed" loading="lazy" referrerpolicy="no-referrer" allowfullscreen></iframe></div>`);
       });
       // Photo of a real person/place/notable subject: [[image: Heather Wilson]]
@@ -461,15 +471,15 @@
           gantt: { useMaxWidth: false, useWidth: 880, fontSize: 12, barHeight: 22, barGap: 6 },
           themeVariables: {
             fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif',
-            primaryColor: '#e8eef7', primaryTextColor: '#002855', primaryBorderColor: '#002855',
-            secondaryColor: '#fff3e6', tertiaryColor: '#f4f6fb', lineColor: '#002855',
-            taskBkgColor: '#002855', taskBorderColor: '#002855', taskTextColor: '#ffffff',
-            taskTextOutsideColor: '#002855', taskTextLightColor: '#ffffff', taskTextDarkColor: '#002855',
-            activeTaskBkgColor: '#FF8200', activeTaskBorderColor: '#cc6800',
-            doneTaskBkgColor: '#6b7a99', doneTaskBorderColor: '#6b7a99',
-            critBkgColor: '#FF8200', critBorderColor: '#cc6800',
+            primaryColor: '#e8eef7', primaryTextColor: schoolVar('--school-primary', '#002855'), primaryBorderColor: schoolVar('--school-primary', '#002855'),
+            secondaryColor: '#fff3e6', tertiaryColor: '#f4f6fb', lineColor: schoolVar('--school-primary', '#002855'),
+            taskBkgColor: schoolVar('--school-primary', '#002855'), taskBorderColor: schoolVar('--school-primary', '#002855'), taskTextColor: '#ffffff',
+            taskTextOutsideColor: schoolVar('--school-primary', '#002855'), taskTextLightColor: '#ffffff', taskTextDarkColor: schoolVar('--school-primary', '#002855'),
+            activeTaskBkgColor: schoolVar('--school-accent', '#FF8200'), activeTaskBorderColor: '#cc6800',
+            doneTaskBkgColor: '#55627d', doneTaskBorderColor: '#55627d',
+            critBkgColor: schoolVar('--school-accent', '#FF8200'), critBorderColor: '#cc6800',
             sectionBkgColor: '#f4f6fb', altSectionBkgColor: '#ffffff', sectionBkgColor2: '#fff3e6',
-            gridColor: '#dde3f0', todayLineColor: '#FF8200'
+            gridColor: '#dde3f0', todayLineColor: schoolVar('--school-accent', '#FF8200')
           }
         });
         mermaidInitDone = true;
@@ -739,14 +749,11 @@
       fb.className = 'msg-feedback';
       const row = document.createElement('div');
       row.className = 'feedback-buttons-row';
-      const up = document.createElement('button');
-      up.type = 'button'; up.className = 'feedback-btn'; up.setAttribute('aria-label', 'Good answer'); up.textContent = '👍';
-      up.addEventListener('click', function() { submitFeedback(convId, msgIndex, 'up', up); });
-      const down = document.createElement('button');
-      down.type = 'button'; down.className = 'feedback-btn'; down.setAttribute('aria-label', 'Not helpful'); down.textContent = '👎';
-      down.addEventListener('click', function() { submitFeedback(convId, msgIndex, 'down', down); });
-      row.appendChild(up);
-      row.appendChild(down);
+      const report = document.createElement('button');
+      report.type = 'button'; report.className = 'feedback-btn word-btn';
+      report.textContent = 'Report a problem';
+      report.addEventListener('click', () => window.winkReport('Chat answer: ' + (text || '').slice(0, 300)));
+      row.appendChild(report);
       if (text && looksLikeDocument(text)) {
         const word = document.createElement('button');
         word.type = 'button'; word.className = 'feedback-btn word-btn';
@@ -775,26 +782,8 @@
           row.insertBefore(pvp, ppt);
         }
       }
-      const label = document.createElement('div');
-      label.className = 'feedback-label';
-      label.textContent = 'Please rate the answer';
       fb.appendChild(row);
-      fb.appendChild(label);
       container.appendChild(fb);
-    }
-
-    async function submitFeedback(convId, msgIndex, rating, btnEl) {
-      const group = btnEl.closest('.msg-feedback');
-      try {
-        const resp = await fetch('/rate-answer', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ conversation_id: convId, message_index: msgIndex, rating: rating }),
-        });
-        if (resp.ok) {
-          group.innerHTML = '<span class="feedback-thanks">Thanks for the feedback.</span>';
-        }
-      } catch (e) {  }
     }
 
     function setToolbarEnabled(enabled) {
@@ -885,7 +874,7 @@
         return;
       }
       listEl.innerHTML = filtered.map(c => `
-        <div class="conv-item" style="color:#002855;" data-id="${c.id}">
+        <div class="conv-item" style="color:var(--school-primary,#002855);" data-id="${c.id}">
           <span class="conv-title" style="cursor:pointer;">${escapeHtml(c.title || 'Conversation')}</span>
           <button class="conv-delete" title="Delete" aria-label="Delete conversation">🗑</button>
         </div>`).join('');
@@ -974,7 +963,7 @@
       document.getElementById('wink-modal-body').innerHTML = `
         <h2>Share This Conversation</h2>
         <p>Anyone with this link can view this conversation, until you stop sharing it.</p>
-        <p style="word-break:break-all;background:#f4f6fb;border:1px solid #dde3f0;border-radius:8px;padding:10px 12px;font-size:12px;color:#002855;">${shareUrl}</p>
+        <p style="word-break:break-all;background:#f4f6fb;border:1px solid #dde3f0;border-radius:8px;padding:10px 12px;font-size:12px;color:var(--school-primary,#002855);">${shareUrl}</p>
         <div class="wink-modal-actions">
           <button type="button" class="wink-modal-btn danger" id="share-stop-btn">Stop Sharing</button>
           <button type="button" class="wink-modal-btn primary" id="share-copy-btn">Copy Link</button>
@@ -1128,7 +1117,7 @@
                   <button class="wink-modal-btn primary" id="wu-choose-permanent" style="width:100%;margin-bottom:8px;">📌 Save Permanently</button>
                   <button class="wink-modal-btn secondary" id="wu-choose-temp" style="width:100%;margin-bottom:8px;">💬 Just This Conversation</button>
                 </div>
-                <p style="font-size:12px;color:#6b7a99;margin-bottom:0;">Permanent uploads count toward your 20-document limit and show up in My Documents. This-conversation-only uploads don't count toward that limit and disappear when you leave this chat.</p>
+                <p style="font-size:12px;color:#55627d;margin-bottom:0;">Permanent uploads count toward your 20-document limit and show up in My Documents. This-conversation-only uploads don't count toward that limit and disappear when you leave this chat.</p>
                 <div class="wink-modal-actions" style="margin-top:14px;">
                   <button class="wink-modal-btn secondary" id="wu-cancel-1">Cancel</button>
                 </div>

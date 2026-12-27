@@ -67,7 +67,7 @@
       <div class="stat-card"><div class="stat-loading"></div><div class="stat-label">Questions Asked</div></div>
       <div class="stat-card green-top"><div class="stat-loading"></div><div class="stat-label">Files Uploaded</div></div>
       <div class="stat-card navy-top"><div class="stat-loading"></div><div class="stat-label">Upcoming Deadlines</div></div>
-      <div class="stat-card"><div class="stat-loading"></div><div class="stat-label">Est. AI Cost (Beta)</div></div>
+      <div class="stat-card"><div class="stat-loading"></div><div class="stat-label">Est. AI Cost (Students)</div></div>
       <div class="stat-card navy-top" title="Your own admin use of WINK. Not included in any other statistic."><div class="stat-loading"></div><div class="stat-label">Est. AI Cost (Admin)</div></div>
       <div class="stat-card" title="All demo sessions. Details are on the Demo tab."><div class="stat-loading"></div><div class="stat-label">Est. AI Cost (Demo)</div></div>
       <div class="stat-card green-top" title="Students, admin and demos together."><div class="stat-loading"></div><div class="stat-label">Est. AI Cost (All)</div></div>
@@ -85,7 +85,7 @@
 
     <div class="tab-panel active" id="tab-students">
       <div class="card">
-        <div class="card-header"><h2>Registered Members</h2><span id="student-count" style="font-size:13px;color:#6b7a99;"></span></div>
+        <div class="card-header"><h2>Registered Members</h2><span id="student-count" style="font-size:13px;color:#55627d;"></span></div>
         <div style="overflow-x:auto;">
           <table>
             <thead><tr>
@@ -103,7 +103,7 @@
         </div>
       </div>
       <div class="card ins-card waitlist-card">
-        <div class="card-header"><h2>Beta Capacity &amp; Waitlist</h2>
+        <div class="card-header"><h2>Sign-up Capacity &amp; Waitlist</h2>
           <div class="eng-actions"><span class="card-header-note" id="wl-capacity"></span>
             <button type="button" class="tab-btn eng-export" id="wl-copy">Copy waitlist emails</button></div></div>
         <div class="card-body" id="wl-body"><div class="empty-cell">Loading…</div></div>
@@ -115,7 +115,7 @@
         <div class="card-header">
           <h2>Demo Usage</h2>
           <div style="display:flex;align-items:center;gap:10px;">
-            <span style="font-size:13px;color:#6b7a99;">Try WINK Demo — separate from real registered members, excluded everywhere else on this page</span>
+            <span style="font-size:13px;color:#55627d;">Try WINK Demo — separate from real registered members, excluded everywhere else on this page</span>
             <button class="tab-btn" style="padding:4px 10px;font-size:11px;color:#b91c1c;border-color:#f3c6c6;" onclick="purgeOldDemoData()">🧹 Purge Old Demo Data</button>
           </div>
         </div>
@@ -136,7 +136,7 @@
                 <tr><th>Started</th><th>Duration</th><th>Questions</th><th>Uploads</th><th>Tokens</th><th>Est. Cost</th><th>Status</th><th></th></tr>
               </thead>
               <tbody id="demo-sessions-tbody">
-                <tr><td colspan="8" style="color:#6b7a99;">Loading…</td></tr>
+                <tr><td colspan="8" style="color:#55627d;">Loading…</td></tr>
               </tbody>
             </table>
           </div>
@@ -180,8 +180,8 @@
 
     <div class="tab-panel" id="tab-conversations">
       <div class="card">
-        <div class="card-header"><h2>Student Q&amp;A Conversations</h2><span style="font-size:13px;color:#6b7a99;">Click to expand answers</span></div>
-        <div class="card-body" id="convos-body"><div style="color:#6b7a99;text-align:center;padding:24px;">Loading…</div></div>
+        <div class="card-header"><h2>Student Q&amp;A Conversations</h2><span style="font-size:13px;color:#55627d;">Click to expand answers</span></div>
+        <div class="card-body" id="convos-body"><div style="color:#55627d;text-align:center;padding:24px;">Loading…</div></div>
       </div>
     </div>
 
@@ -189,11 +189,11 @@
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
         <div class="card">
           <div class="card-header"><h2>By Classification</h2></div>
-          <div class="card-body"><div class="bar-chart" id="class-chart"><div style="color:#6b7a99;font-size:13px;">Loading…</div></div></div>
+          <div class="card-body"><div class="bar-chart" id="class-chart"><div style="color:#55627d;font-size:13px;">Loading…</div></div></div>
         </div>
         <div class="card">
           <div class="card-header"><h2>By Major</h2></div>
-          <div class="card-body"><div class="bar-chart" id="major-chart"><div style="color:#6b7a99;font-size:13px;">Loading…</div></div></div>
+          <div class="card-body"><div class="bar-chart" id="major-chart"><div style="color:#55627d;font-size:13px;">Loading…</div></div></div>
         </div>
       </div>
       <div class="card page-dist-card">
@@ -221,7 +221,7 @@
           <div class="card-body" id="ins-practice"><div class="empty-cell">Loading…</div></div>
         </div>
         <div class="card ins-card">
-          <div class="card-header"><h2>Cost Outlook</h2><span class="card-header-note">Based on actual Beta usage so far</span></div>
+          <div class="card-header"><h2>Cost Outlook</h2><span class="card-header-note">Based on actual student usage so far</span></div>
           <div class="card-body" id="ins-cost"><div class="empty-cell">Loading…</div></div>
         </div>
       </div>
@@ -250,60 +250,60 @@
           <div style="overflow-x:auto;">
             <table>
               <thead><tr><th>University</th><th>Students</th><th>Sessions</th><th>Questions</th><th>Uploads</th><th>Avg Session</th></tr></thead>
-              <tbody id="university-tbody"><tr><td colspan="6" style="text-align:center;padding:20px;color:#6b7a99;">Loading…</td></tr></tbody>
+              <tbody id="university-tbody"><tr><td colspan="6" style="text-align:center;padding:20px;color:#55627d;">Loading…</td></tr></tbody>
             </table>
           </div>
         </div>
         <div class="card">
           <div class="card-header"><h2>Most Active Courses</h2></div>
-          <div class="card-body"><div class="bar-chart" id="course-chart"><div style="color:#6b7a99;font-size:13px;">Loading…</div></div></div>
+          <div class="card-body"><div class="bar-chart" id="course-chart"><div style="color:#55627d;font-size:13px;">Loading…</div></div></div>
         </div>
       </div>
 
       <div class="card" style="margin-bottom:20px;">
-        <div class="card-header"><h2>Peak Usage — Questions Asked</h2><span style="font-size:13px;color:#6b7a99;">By day of week &amp; hour</span></div>
+        <div class="card-header"><h2>Peak Usage — Questions Asked</h2><span style="font-size:13px;color:#55627d;">By day of week &amp; hour</span></div>
         <div class="card-body heatmap-wrap" id="heatmap-container">
-          <div style="color:#6b7a99;font-size:13px;">Loading…</div>
+          <div style="color:#55627d;font-size:13px;">Loading…</div>
         </div>
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;">
         <div class="card">
-          <div class="card-header"><h2>Deadline-Driven Activity</h2><span style="font-size:13px;color:#6b7a99;">Questions asked around due dates</span></div>
+          <div class="card-header"><h2>Deadline-Driven Activity</h2><span style="font-size:13px;color:#55627d;">Questions asked around due dates</span></div>
           <div style="overflow-x:auto;">
             <table>
               <thead><tr><th>Due Date</th><th>Deadlines Due</th><th>Questions That Day</th><th>Questions (3 Days Prior)</th></tr></thead>
-              <tbody id="deadline-spikes-tbody"><tr><td colspan="4" style="text-align:center;padding:20px;color:#6b7a99;">Loading…</td></tr></tbody>
+              <tbody id="deadline-spikes-tbody"><tr><td colspan="4" style="text-align:center;padding:20px;color:#55627d;">Loading…</td></tr></tbody>
             </table>
           </div>
         </div>
         <div class="card">
-          <div class="card-header"><h2>Upload Mix</h2><span style="font-size:13px;color:#6b7a99;">Permanent vs. temporary vs. admin</span></div>
+          <div class="card-header"><h2>Upload Mix</h2><span style="font-size:13px;color:#55627d;">Permanent vs. temporary vs. admin</span></div>
           <div class="card-body" id="upload-mix-container">
-            <div style="color:#6b7a99;font-size:13px;">Loading…</div>
+            <div style="color:#55627d;font-size:13px;">Loading…</div>
           </div>
         </div>
         <div class="card">
-          <div class="card-header"><h2>Answer Feedback</h2><span style="font-size:13px;color:#6b7a99;">Thumbs up/down from students</span></div>
+          <div class="card-header"><h2>Answer Feedback</h2><span style="font-size:13px;color:#55627d;">Thumbs up/down from students</span></div>
           <div class="card-body" id="answer-feedback-container">
-            <div style="color:#6b7a99;font-size:13px;">Loading…</div>
+            <div style="color:#55627d;font-size:13px;">Loading…</div>
           </div>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-header"><h2>Common Questions This Week</h2><span style="font-size:13px;color:#6b7a99;">Same question, asked by 2+ different students — may signal something worth clarifying in the material</span></div>
+        <div class="card-header"><h2>Common Questions This Week</h2><span style="font-size:13px;color:#55627d;">Same question, asked by 2+ different students — may signal something worth clarifying in the material</span></div>
         <div class="card-body" id="common-questions-container">
-          <div style="color:#6b7a99;font-size:13px;">Loading…</div>
+          <div style="color:#55627d;font-size:13px;">Loading…</div>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-header"><h2>Stale General Reference Documents</h2><span style="font-size:13px;color:#6b7a99;">Untouched 90+ days — may be worth refreshing</span></div>
+        <div class="card-header"><h2>Stale General Reference Documents</h2><span style="font-size:13px;color:#55627d;">Untouched 90+ days — may be worth refreshing</span></div>
         <div style="overflow-x:auto;">
           <table>
             <thead><tr><th>University</th><th>Label</th><th>File</th><th>Uploaded</th></tr></thead>
-            <tbody id="stale-docs-tbody"><tr><td colspan="4" style="text-align:center;padding:20px;color:#6b7a99;">Loading…</td></tr></tbody>
+            <tbody id="stale-docs-tbody"><tr><td colspan="4" style="text-align:center;padding:20px;color:#55627d;">Loading…</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -314,10 +314,10 @@
       <div class="card">
         <div class="card-header">
           <h2>General Reference Documents</h2>
-          <span id="gd-count-text" style="font-size:13px;color:#6b7a99;">0 files</span>
+          <span id="gd-count-text" style="font-size:13px;color:#55627d;">0 files</span>
         </div>
         <div class="card-body">
-          <p style="font-size:13px;color:#6b7a99;margin-bottom:16px;max-width:640px;">
+          <p style="font-size:13px;color:#55627d;margin-bottom:16px;max-width:640px;">
             Files uploaded here are automatically included as background knowledge in every
             student's chat with WINK <strong>at the university selected below</strong> — but they
             never appear in any student's own document list, never count against anyone's upload
@@ -341,7 +341,7 @@
           </div>
           <div class="gd-drop-zone" id="gd-drop-zone" onclick="document.getElementById('gd-file-input').click()">
             <input type="file" id="gd-file-input" onchange="handleGdFileSelect(this.files[0])" aria-label="Upload a reference document">
-            <div style="font-size:13px;color:#6b7a99;" id="gd-drop-zone-text">Click to choose a file, or drag one here</div>
+            <div style="font-size:13px;color:#55627d;" id="gd-drop-zone-text">Click to choose a file, or drag one here</div>
             <div style="font-size:13px;font-weight:700;color:#002855;margin-top:6px;" id="gd-drop-zone-filename"></div>
           </div>
           <div id="gd-form-msg" style="font-size:13px;font-weight:600;padding:8px 0;"></div>
@@ -350,11 +350,11 @@
       </div>
 
       <div class="card">
-        <div class="card-header"><h2>Currently Uploaded</h2><span id="gd-scope-text" style="font-size:13px;color:#6b7a99;"></span></div>
+        <div class="card-header"><h2>Currently Uploaded</h2><span id="gd-scope-text" style="font-size:13px;color:#55627d;"></span></div>
         <div style="overflow-x:auto;">
           <table>
             <thead><tr><th>Label</th><th>File</th><th>Size</th><th>Uploaded</th><th></th></tr></thead>
-            <tbody id="gd-tbody"><tr><td colspan="5" style="text-align:center;padding:24px;color:#6b7a99;">Select a university above to view its knowledge base.</td></tr></tbody>
+            <tbody id="gd-tbody"><tr><td colspan="5" style="text-align:center;padding:24px;color:#55627d;">Select a university above to view its knowledge base.</td></tr></tbody>
           </table>
         </div>
       </div>

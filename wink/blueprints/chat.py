@@ -26,6 +26,7 @@ from ..services.research import log_answer, record_student_feedback
 from ..services.cron import cron_job
 from ..services.system_prompt import build_chat_instructions
 from ..services.campus_resources import get_resources_context_block
+from ..services.school_profile import UTEP, ensure_profile, get_profile, school_name
 from ..timeutil import utcnow_naive, resolve_student_timezone, build_date_reference_block
 
 bp = Blueprint("chat", __name__)
@@ -352,10 +353,14 @@ def chat():
             university_display = (s.get("university_other_name") or "").strip() or "their university"
         else:
             university_display = student_university or "their university"
-        is_utep = "utep" in student_university.lower() or "el paso" in student_university.lower()
-        cached_resources_block = get_resources_context_block(student_university)
+        # Exact match: other El Paso schools must not get UTEP information.
+        is_utep = student_university.lower() == UTEP.lower()
+        school = school_name(s)
+        ensure_profile(school)
+        cached_resources_block = get_resources_context_block(school)
         instructions = build_chat_instructions(
             s, today, university_display, is_utep, temp_doc_ctx, cached_resources_block,
+            school_profile=get_profile(school),
         )
         system = [
             {"type": "text", "text": instructions},

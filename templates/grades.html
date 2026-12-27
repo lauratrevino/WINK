@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="{{ static_url('css/nav.css') }}">
     <link rel="stylesheet" href="{{ static_url('css/grades.css') }}">
   <style nonce="{{ csp_nonce() }}">
-    :root{--navy:#002855;--navy2:#0b477e;--orange:#FF8200;--cream:#fff7ec;--ink:#26364f;--muted:#6b7a99;--line:#dde3f0;--bg:#f4f6fb}
+    :root{--navy:var(--school-primary,#002855);--navy2:var(--school-primary,#0B477E);--orange:var(--school-accent,#FF8200);--cream:#fff7ec;--ink:#26364f;--muted:#55627d;--line:#dde3f0;--bg:#f4f6fb}
     body{background:var(--bg)}
     .page-header{margin-bottom:24px}
     .page-header h1{font-size:24px;font-weight:800;color:var(--navy)}
@@ -19,13 +19,13 @@
     .empty-state{background:#fff;border:2px dashed #cfd8e6;border-radius:18px;padding:36px;text-align:center;color:var(--muted);margin-bottom:22px}
     .empty-icon{font-size:34px;display:block;margin-bottom:10px}
     .empty-state h3{margin:0 0 6px;color:var(--navy)}
-    .card{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 3px 14px rgba(0,40,85,.07);padding:22px 24px;margin-bottom:20px;border-top:5px solid var(--orange)}
+    .card{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 3px 14px rgba(var(--school-primary-rgb,0,40,85),.07);padding:22px 24px;margin-bottom:20px;border-top:5px solid var(--orange)}
     .card h2{margin:0 0 14px;color:var(--navy);font-size:19px}
     .course-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
     #course-input{flex:1;min-width:180px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font-size:14px;color:var(--ink);background:#fff}
     .btn{border:0;border-radius:999px;padding:10px 18px;font-size:13px;font-weight:800;cursor:pointer;transition:transform .05s ease}
     .btn:active{transform:scale(.97)}
-    .btn-primary{background:var(--orange);color:#fff;box-shadow:0 4px 12px rgba(255,130,0,.3)}
+    .btn-primary{background:var(--orange);color:#fff;box-shadow:0 4px 12px rgba(var(--school-accent-rgb,255,130,0),.3)}
     .btn-primary:hover{background:#e97600}
     .btn-primary:disabled{background:#f0c497;cursor:not-allowed;box-shadow:none}
     .btn-secondary{background:#fff;color:var(--navy);border:1.5px solid var(--navy)}
@@ -187,9 +187,9 @@
         out for you.
       </p>
       <div class="target-row">
-        <label for="target-input" style="font-size:13px;color:#6b7a99;">I want an overall grade of</label>
+        <label for="target-input" style="font-size:13px;color:#55627d;">I want an overall grade of</label>
         <input type="number" id="target-input" placeholder="90" min="0" max="100" step="0.1">
-        <span style="font-size:13px;color:#6b7a99;">out of 100 points</span>
+        <span style="font-size:13px;color:#55627d;">out of 100 points</span>
         <button class="btn btn-primary" onclick="calculateTarget()">Calculate</button>
       </div>
       <div class="target-result" id="target-result"></div>

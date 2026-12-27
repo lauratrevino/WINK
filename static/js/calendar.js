@@ -176,7 +176,7 @@
       }
 
       while (cells.length % 7 !== 0) {
-        cells.push({ day: cells.length, otherMonth: true, dateStr: null });
+        cells.push({ day: cells.length - startDow - daysInMonth + 1, otherMonth: true, dateStr: null });
       }
 
       const wrap = document.getElementById('cal-days');

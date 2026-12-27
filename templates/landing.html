@@ -59,10 +59,10 @@
     }
     .hero-demo-cta form { pointer-events: auto; margin: 0; }
     .hero-demo-cta .hero-demo-btn {
-      display: inline-block; background: #FF8200; color: #fff;
+      display: inline-block; background: var(--school-accent,#FF8200); color: #fff;
       text-decoration: none; font-weight: 800; padding: 11px 16px;
-      border-radius: 999px; box-shadow: 0 6px 18px rgba(0,40,85,.22);
-      border: 2px solid #002855 !important; cursor: pointer; font: inherit; font-weight: 800;
+      border-radius: 999px; box-shadow: 0 6px 18px rgba(var(--school-primary-rgb,0,40,85),.22);
+      border: 2px solid var(--school-primary,#002855) !important; cursor: pointer; font: inherit; font-weight: 800;
     }
 
     .hero-text {
@@ -110,17 +110,22 @@
     .hero-headline-2 { margin-bottom: 1em; }
     .wordmark-sub { margin-bottom: 1em; }
     .beta-pill { display: inline-block; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      font-size: 12px; font-weight: 800; letter-spacing: .1em; color: #fff; background: #FF8200;
+      font-size: 12px; font-weight: 800; letter-spacing: .1em; color: #fff; background: var(--school-accent,#FF8200);
       border-radius: 999px; padding: 3px 10px; vertical-align: middle; }
-    .hero-copy {
-      margin-bottom: 8px;
-      padding-right: 5ch;
-      text-align: justify;
+    @font-face { font-family: "Poppins"; font-weight: 600; font-display: swap;
+      src: url("/static/fonts/poppins-latin-600-normal.woff2") format("woff2"); }
+    p.hero-copy {
+      font-family: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: clamp(16px, 1.4vw, 20px);
+      font-weight: 600;
+      line-height: 1.6;
+      margin-bottom: 10px;
+      text-align: left;
     }
     .signin-panel {
       max-width: 340px;
       background: rgba(255,255,255,0.96);
-      border: 2px solid #002855;
+      border: 2px solid var(--school-primary,#002855);
       border-radius: 10px;
       padding: 10px 14px 8px;
       box-shadow: 0 12px 40px rgba(0,20,50,0.25);
@@ -151,34 +156,34 @@
       }
     }
     .signin-panel-label {
-      font-size: 13px; font-weight: 900; color: #002855;
+      font-size: 13px; font-weight: 900; color: var(--school-primary,#002855);
       font-family: Georgia, "Times New Roman", serif;
       margin-bottom: 5px;
     }
     .signin-inline-form { display: flex; flex-direction: column; gap: 5px; }
     .signin-inline-form input {
       padding: 6px 10px; border: 1.5px solid #dde3f0; border-radius: 6px;
-      font-size: 11px; color: #002855; outline: none;
+      font-size: 11px; color: var(--school-primary,#002855); outline: none;
       background: #ffffff;
     }
-    .signin-inline-form input:focus { border-color: #FF8200; }
+    .signin-inline-form input:focus { border-color: var(--school-accent,#FF8200); }
 
     .field-with-icon { position: relative; display: flex; align-items: center; }
     .field-with-icon input { width: 100%; padding-right: 30px; }
     .field-icon-btn {
       position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
       background: none; border: none; cursor: pointer; padding: 3px 5px;
-      font-size: 12px; line-height: 1; color: #6b7a99; border-radius: 4px;
+      font-size: 12px; line-height: 1; color: #55627d; border-radius: 4px;
     }
-    .field-icon-btn:hover { color: #002855; background: rgba(0,40,85,0.06); }
+    .field-icon-btn:hover { color: var(--school-primary,#002855); background: rgba(var(--school-primary-rgb,0,40,85),0.06); }
 
-    .field-icon-btn.listening { color: #FF8200; animation: wink-mic-pulse 1s ease-in-out infinite; }
+    .field-icon-btn.listening { color: var(--school-accent,#FF8200); animation: wink-mic-pulse 1s ease-in-out infinite; }
     @keyframes wink-mic-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 
     .signin-inline-form input:-webkit-autofill,
     .signin-inline-form input:-webkit-autofill:hover,
     .signin-inline-form input:-webkit-autofill:focus {
-      -webkit-text-fill-color: #002855;
+      -webkit-text-fill-color: var(--school-primary,#002855);
       -webkit-box-shadow: 0 0 0px 1000px #ffffff inset;
       box-shadow: 0 0 0px 1000px #ffffff inset;
       border: 1.5px solid #dde3f0;
@@ -192,14 +197,14 @@
     }
 
     .cta-row .btn-primary {
-      border: 2px solid #002855;
+      border: 2px solid var(--school-primary,#002855);
     }
     .btn-text {
-      background: none; border: none; color: #6b7a99; font-size: 13px;
+      background: none; border: none; color: #55627d; font-size: 13px;
       cursor: pointer; text-decoration: underline; padding: 0;
     }
     .signin-inline-alt { margin-top: 6px; font-size: 10px; text-align: center; }
-    .signin-inline-alt a { color: #002855; }
+    .signin-inline-alt a { color: var(--school-primary,#002855); }
     .signin-inline-error {
       background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c;
       padding: 8px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 10px;
@@ -208,7 +213,7 @@
       background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534;
       padding: 8px 12px; border-radius: 8px; font-size: 12px; margin-bottom: 10px;
     }
-    .signin-fp-hint { font-size: 10px; color: #6b7a99; margin-top: 3px; }
+    .signin-fp-hint { font-size: 10px; color: #55627d; margin-top: 3px; }
 
     .wink-modal-overlay {
       display: none; position: fixed; inset: 0; background: rgba(0,20,50,0.45);
@@ -219,12 +224,12 @@
       background: #fff; border-radius: 14px; max-width: 380px; width: 100%;
       padding: 26px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); position: relative;
     }
-    .wink-modal-card h3 { font-size: 17px; color: #002855; margin-bottom: 14px; }
+    .wink-modal-card h3 { font-size: 17px; color: var(--school-primary,#002855); margin-bottom: 14px; }
     .wink-modal-close {
       position: absolute; top: 14px; right: 16px;
-      background: none; border: none; font-size: 20px; color: #9ca3af; cursor: pointer;
+      background: none; border: none; font-size: 20px; color: #636e7e; cursor: pointer;
     }
-    .wink-modal-close:hover { color: #002855; }
+    .wink-modal-close:hover { color: var(--school-primary,#002855); }
     .demo-modal-card { max-width: 440px; }
     .demo-modal-card h3 { margin-bottom: 10px; }
     .demo-modal-body { font-size: 13.5px; line-height: 1.6; color: #26364f; }
@@ -238,10 +243,10 @@
     .signin-divider {
       width: fit-content;
       background: rgba(255,255,255,0.92);
-      color: #002855;
+      color: var(--school-primary,#002855);
       font-size: 10px; font-weight: 800; letter-spacing: 0.08em;
       padding: 4px 12px;
-      border: 2px solid #002855;
+      border: 2px solid var(--school-primary,#002855);
       border-radius: 20px;
       box-shadow: 0 4px 14px rgba(0,20,50,0.20);
       margin: 6px auto;
@@ -249,7 +254,7 @@
 
     .info-modal-card {
       max-width: 760px; padding: 0; overflow: hidden;
-      border: 2px solid #002855; border-top: 7px solid #FF8200;
+      border: 2px solid var(--school-primary,#002855); border-top: 7px solid var(--school-accent,#FF8200);
       box-shadow: 0 24px 70px rgba(0,20,50,.38);
     }
     .info-modal-content {
@@ -258,49 +263,49 @@
     }
     .info-title-band {
       margin: 0 -28px 22px; padding: 13px 28px 11px;
-      background: linear-gradient(135deg, #002855 0%, #0b477e 100%);
-      border-bottom: 5px solid #FF8200; color: white;
+      background: linear-gradient(135deg, var(--school-primary,#002855) 0%, var(--school-primary,#0B477E) 100%);
+      border-bottom: 5px solid var(--school-accent,#FF8200); color: white;
     }
     .info-title-band h2 { color: white; margin: 2px 0 0; font-size: 19px; }
     .info-kicker { color: #ffad55; font-size: 11px; font-weight: 900; letter-spacing: .14em; }
-    .info-modal-content h3 { color: #002855; font-size: 16px; font-weight: 500; margin: 21px 0 6px; }
+    .info-modal-content h3 { color: var(--school-primary,#002855); font-size: 16px; font-weight: 500; margin: 21px 0 6px; }
     .info-modal-content p { margin: 0 0 12px; }
     .info-modal-content ul { margin: 8px 0 5px 20px; padding: 0; }
     .info-modal-content li { margin: 5px 0; }
     .info-callout {
-      background: linear-gradient(135deg, #fff4e5, #fffaf3); color: #002855;
-      border-left: 5px solid #FF8200; border-radius: 8px;
+      background: linear-gradient(135deg, #fff4e5, #fffaf3); color: var(--school-primary,#002855);
+      border-left: 5px solid var(--school-accent,#FF8200); border-radius: 8px;
       padding: 13px 16px; margin-top: 18px; font-weight: 900; text-align: center;
     }
     .info-warning, .data-highlight {
-      background: #fff7ec; border: 1.5px solid #ffb15d; border-left: 5px solid #FF8200;
+      background: #fff7ec; border: 1.5px solid #ffb15d; border-left: 5px solid var(--school-accent,#FF8200);
       border-radius: 9px; padding: 13px 15px; margin: 15px 0;
     }
     .info-warning p:last-child, .data-highlight p:last-child { margin-bottom: 0; }
-    .info-updated { font-size: 13px; color: #6b7a99; margin: 16px 0 20px; }
+    .info-updated { font-size: 13px; color: #55627d; margin: 16px 0 20px; }
     .service-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .service-item {
       background: #f5f8fc; border: 1px solid #dce5ef; border-radius: 10px;
-      padding: 13px; border-top: 3px solid #FF8200;
+      padding: 13px; border-top: 3px solid var(--school-accent,#FF8200);
     }
-    .service-item strong { display: block; color: #002855; margin-bottom: 4px; }
+    .service-item strong { display: block; color: var(--school-primary,#002855); margin-bottom: 4px; }
     .service-item span { font-size: 13px; }
     #info-modal-close {
       color: #fff; z-index: 3; font-size: 20px;
-      background: rgba(0,40,85,0.55); border-radius: 50%;
+      background: rgba(var(--school-primary-rgb,0,40,85),0.55); border-radius: 50%;
       width: 32px; height: 32px; line-height: 1;
       display: flex; align-items: center; justify-content: center;
       backdrop-filter: blur(2px);
     }
-    #info-modal-close:hover { color: #fff; background: #FF8200; }
+    #info-modal-close:hover { color: #fff; background: var(--school-accent,#FF8200); }
 
     .footer-brand-badge {
-      color: #FF8200 !important;
-      border-color: #FF8200 !important;
+      color: var(--school-accent,#FF8200) !important;
+      border-color: var(--school-accent,#FF8200) !important;
       font-weight: 800;
     }
     .footer-brand-badge svg circle, .footer-brand-badge svg path {
-      stroke: #FF8200 !important;
+      stroke: var(--school-accent,#FF8200) !important;
     }
     .landing-footer {
       flex-wrap: wrap;
@@ -334,7 +339,7 @@
       .landing-footer {
         position: relative; z-index: 4; margin-top: 8px;
         background: rgba(255,255,255,0.92); border-radius: 10px;
-        padding: 8px 14px; box-shadow: 0 3px 14px rgba(0,40,85,0.09);
+        padding: 8px 14px; box-shadow: 0 3px 14px rgba(var(--school-primary-rgb,0,40,85),0.09);
         backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
       }
     }
@@ -366,7 +371,7 @@
 <script src="{{ static_url('js/scroll-reset.js') }}"></script>
 
   <div class="hero">
-    <img class="hero-bg-img" src="{{ static_url('images/landing-hero.jpg') }}" alt="">
+    <img class="hero-bg-img" src="/art/landing" alt="">
     <div class="hero-overlay"></div>
 
     <div class="hero-text">
@@ -374,17 +379,17 @@
 
       <div class="hero-headline-1">Ready When You Are.</div>
 
-      <div class="hero-headline-2">Conquer Your Coursework.</div>
+      <div class="hero-headline-2">Conquer Your Coursework!</div>
 
-      <div class="wordmark">WINK <span class="beta-pill">BETA</span></div>
+      <div class="wordmark">MEET WINK</div>
 
       <div class="wordmark-sub">(What I Need to Know)</div>
 
       <p class="hero-copy">
         WINK is your AI-powered academic coach that knows your courses inside and out.
-        Upload your syllabi, course calendars, and assignments — then ask about deadlines,
+        Upload your syllabi, course calendars, and assignments. Then ask about deadlines,
         break down tough concepts, build personalized study plans, and navigate campus
-        resources. Your materials. Your coach. Available 24/7!
+        resources. Your materials. Your coach. Available&nbsp;24/7!
       </p>
 
       <div class="signin-row" id="signin-row">
@@ -442,11 +447,11 @@
   <div class="wink-modal-overlay" id="demo-modal">
     <div class="wink-modal-card demo-modal-card">
       <button type="button" class="wink-modal-close" id="demo-modal-close" aria-label="Close">&times;</button>
-      <h3>Before You Try the Demo</h3>
+      <h3>Try the WINK Demo</h3>
       <div class="demo-modal-body">
-        <p>My WINK is in Beta, created by Dr. Laura L. Trevino.</p>
-        <p>This demo lasts 1 hour. Everything you do in it, including every message you type and every response WINK gives, is recorded as Beta usage data to improve WINK and demonstrate how it is used. The demo never asks for your name, email, or any other personal information.</p>
-        <p>By clicking Continue, you agree to let your demo session be recorded and used this way.</p>
+        <p>Take WINK for a one-hour test drive with a sample student and five sample classes. No name or email needed.</p>
+        <p><strong>What is collected:</strong> the messages you type, WINK's replies and how you use each feature. We use this to improve WINK and to show how it is used.</p>
+        <p>Selecting Continue means you agree.</p>
       </div>
       <div class="demo-modal-actions">
         <button type="button" class="btn-secondary" id="demo-modal-cancel">Cancel</button>
@@ -572,7 +577,7 @@
       <a href="#services" onclick="openInfoModal('services', event)">Services</a>
       <a href="/privacy">Privacy</a>
       <a href="/terms">Terms</a>
-      <a href="#beta" onclick="openInfoModal('beta', event)">About the Beta</a>
+      <a href="#beta" onclick="openInfoModal('beta', event)">Your Data</a>
     </nav>
     <div class="footer-brand-badge">
       <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
@@ -732,7 +737,7 @@
       });
     })();
 
-    const winkInfoPages = {"about": "<div class=\"info-title-band\"><span class=\"info-kicker\">My WINK</span><h2>About WINK</h2></div>\n<p>WINK is an AI-powered student success platform designed to help college students stay organized, understand their coursework, and get answers when they need them.</p>\n<p>College students manage a tremendous amount of information across syllabi, calendars, assignments, announcements, deadlines, and course materials. WINK brings that information together in one place and gives students an AI assistant that can help them make sense of it.</p>\n<p>Students can upload their course materials, organize their classes, track assignments and important dates, view their schedules, and ask WINK questions about their academic responsibilities.</p>\n<p>WINK was created by Dr. Laura L. Trevino, a university professor and award-winning educator, to support student success, especially during the critical first year of college.</p>\n<p>My WINK is in <strong>Beta</strong> and free for students while it grows. The goal is simple: make college a little easier to navigate and help students stay informed, organized, and on track.</p>\n<p>WINK does not replace instructors, academic advisors, university policies, or official university systems. It is designed to complement them by giving students another source of support.</p>\n<div class=\"info-callout\">Ask. Organize. Succeed.</div>", "services": "<div class=\"info-title-band\"><span class=\"info-kicker\">WHAT WINK DOES</span><h2>Services</h2></div>\n<div class=\"service-grid\">\n<div class=\"service-item\"><strong>AI Academic Assistant</strong><span>Ask questions about courses, assignments, schedules, deadlines, and uploaded course materials.</span></div>\n<div class=\"service-item\"><strong>Course Material Uploads</strong><span>Upload syllabi, calendars, assignment information, and other academic materials.</span></div>\n<div class=\"service-item\"><strong>Course Organization</strong><span>Bring information from multiple courses together in one location.</span></div>\n<div class=\"service-item\"><strong>Assignment & Deadline Tracking</strong><span>Identify and organize upcoming assignments, exams, projects, and important dates.</span></div>\n<div class=\"service-item\"><strong>Calendar & Schedule Support</strong><span>View and manage course schedules, important dates, and academic responsibilities.</span></div>\n<div class=\"service-item\"><strong>Personalized Dashboard</strong><span>See upcoming work, today's schedule, courses, and other academic information in one place.</span></div>\n</div>\n<div class=\"info-warning\">WINK uses artificial intelligence and can make mistakes. Students remain responsible for verifying important information with official course and university sources.</div>", "beta": "<div class=\"info-title-band\"><span class=\"info-kicker\">My WINK</span><h2>About the Beta</h2></div>\n<p>My WINK is in <strong>Beta</strong>. It is free for students while it grows, new features arrive regularly, and your experience helps shape what comes next.</p>\n<h3>What Beta Means for You</h3>\n<ul>\n<li><strong>Free to use</strong> during the Beta, which runs from October 1, 2026 through December 31, 2026.</li>\n<li><strong>Still improving:</strong> features may change, and WINK may occasionally be unavailable.</li>\n<li><strong>Beta data collection:</strong> your activity (questions, answers, uploads, and how you use each feature) is collected to run WINK, improve it, and demonstrate how it is used. Anything shared outside WINK is combined or de-identified, and it is never sold or used for advertising.</li>\n<li><strong>Your feedback shapes WINK:</strong> rate answers in the chat with thumbs up or thumbs down, and report any problems to <a href=\"mailto:{{ support_email }}\">{{ support_email }}</a>.</li>\n<li>See the <a href=\"/privacy\">Privacy Policy</a> and <a href=\"/terms\">Terms of Use</a> for full details.</li>\n</ul>\n<h3>What Makes WINK Different</h3>\n<p>WINK isn't a repurposed chatbot. It's purpose-built academic infrastructure:</p>\n<div class=\"service-grid\">\n<div class=\"service-item\"><strong>Grounded in the student's real world</strong><span>Syllabi, lecture notes, and assignment instructions, uploaded directly by the student.</span></div>\n<div class=\"service-item\"><strong>Designed around development, not just answers</strong><span>WINK coaches students toward confidence, organization, and independence, not just quick answers.</span></div>\n<div class=\"service-item\"><strong>Built by an educator</strong><span>Designed by a university professor and award-winning educator with decades of experience with first-year students.</span></div>\n</div>\n<h3>Built With the Whole Student in Mind</h3>\n<div class=\"service-grid\">\n<div class=\"service-item\"><strong>Available whenever students need it</strong><span>No office hours, no appointments, no waiting — support is there the moment a question comes up, day or night.</span></div>\n<div class=\"service-item\"><strong>Meets students in their own language</strong><span>WINK responds in whatever language the student types in, opening the door for every student to engage fully and confidently.</span></div>\n<div class=\"service-item\"><strong>Connects students to the right resources</strong><span>WINK is built to recognize when a student could benefit from additional support and points them toward trusted resources, including established resources like the 988 crisis line.</span></div>\n<div class=\"service-item\"><strong>Promotes critical thinking and a growth mindset</strong><span>WINK's design draws on proven growth-mindset and critical-thinking practices, encouraging productive struggle and self-directed problem-solving.</span></div>\n<div class=\"service-item\"><strong>Grounded in the student's real coursework</strong><span>Because it works from uploaded syllabi, notes, and assignments, guidance is always tied to what the student is actually learning.</span></div>\n<div class=\"service-item\"><strong>Built-in planning tools</strong><span>Including a what-if grade calculator that helps students see the real-world impact of their choices and plan their semester with intention.</span></div>\n</div>\n<div class=\"info-callout\">Ask. Organize. Succeed.</div>"};
+    const winkInfoPages = {"about": "<div class=\"info-title-band\"><span class=\"info-kicker\">My WINK<\/span><h2>About WINK<\/h2><\/div>\n<p>WINK is an AI-powered student success platform designed to help college students stay organized, understand their coursework, and get answers when they need them.<\/p>\n<p>College students manage a tremendous amount of information across syllabi, calendars, assignments, announcements, deadlines, and course materials. WINK brings that information together in one place and gives students an AI assistant that can help them make sense of it.<\/p>\n<p>Students can upload their course materials, organize their classes, track assignments and important dates, view their schedules, and ask WINK questions about their academic responsibilities.<\/p>\n<p>WINK was created by Dr. Laura L. Trevino, a university professor and award-winning educator, to support student success, especially during the critical first year of college.<\/p>\n<p>My WINK is free for students while it grows. The goal is simple: make college a little easier to navigate and help students stay informed, organized, and on track.<\/p>\n<p>WINK does not replace instructors, academic advisors, university policies, or official university systems. It is designed to complement them by giving students another source of support.<\/p>\n<div class=\"info-callout\">Ask. Organize. Succeed.<\/div>", "services": "<div class=\"info-title-band\"><span class=\"info-kicker\">WHAT WINK DOES<\/span><h2>Services<\/h2><\/div>\n<div class=\"service-grid\">\n<div class=\"service-item\"><strong>AI Academic Assistant<\/strong><span>Ask questions about courses, assignments, schedules, deadlines, and uploaded course materials.<\/span><\/div>\n<div class=\"service-item\"><strong>Course Material Uploads<\/strong><span>Upload syllabi, calendars, assignment information, and other academic materials.<\/span><\/div>\n<div class=\"service-item\"><strong>Course Organization<\/strong><span>Bring information from multiple courses together in one location.<\/span><\/div>\n<div class=\"service-item\"><strong>Assignment & Deadline Tracking<\/strong><span>Identify and organize upcoming assignments, exams, projects, and important dates.<\/span><\/div>\n<div class=\"service-item\"><strong>Calendar & Schedule Support<\/strong><span>View and manage course schedules, important dates, and academic responsibilities.<\/span><\/div>\n<div class=\"service-item\"><strong>Personalized Dashboard<\/strong><span>See upcoming work, today's schedule, courses, and other academic information in one place.<\/span><\/div>\n<\/div>\n<div class=\"info-warning\">WINK uses artificial intelligence and can make mistakes. Students remain responsible for verifying important information with official course and university sources.<\/div>", "beta": "<div class=\"info-title-band\"><span class=\"info-kicker\">My WINK<\/span><h2>Your Data<\/h2><\/div>\n<p>My WINK is free for students. New features arrive regularly, and your experience helps shape what comes next.<\/p>\n<h3>What to Expect<\/h3>\n<ul>\n<li><strong>Free to use<\/strong> for students.<\/li>\n<li><strong>Still improving:<\/strong> features may change, and WINK may occasionally be unavailable.<\/li>\n<li><strong>Data collection:<\/strong> your activity (questions, answers, uploads, and how you use each feature) is collected to run WINK, improve it, and demonstrate how it is used. Anything shared outside WINK is combined or de-identified, and it is never sold or used for advertising.<\/li>\n<li><strong>Problems are easy to report:<\/strong> use Report a Problem inside WINK, or email <a href=\"mailto:{{ support_email }}\">{{ support_email }}<\/a>.<\/li>\n<li>See the <a href=\"/privacy\">Privacy Policy<\/a> and <a href=\"/terms\">Terms of Service<\/a> for full details.<\/li>\n<\/ul>\n<h3>What Makes WINK Different<\/h3>\n<p>WINK isn't a repurposed chatbot. It's purpose-built academic infrastructure:<\/p>\n<div class=\"service-grid\">\n<div class=\"service-item\"><strong>Grounded in the student's real world<\/strong><span>Syllabi, lecture notes, and assignment instructions, uploaded directly by the student.<\/span><\/div>\n<div class=\"service-item\"><strong>Designed around development, not just answers<\/strong><span>WINK coaches students toward confidence, organization, and independence, not just quick answers.<\/span><\/div>\n<div class=\"service-item\"><strong>Built by an educator<\/strong><span>Designed by a university professor and award-winning educator with decades of experience with first-year students.<\/span><\/div>\n<\/div>\n<h3>Built With the Whole Student in Mind<\/h3>\n<div class=\"service-grid\">\n<div class=\"service-item\"><strong>Available whenever students need it<\/strong><span>No office hours, no appointments, no waiting — support is there the moment a question comes up, day or night.<\/span><\/div>\n<div class=\"service-item\"><strong>Meets students in their own language<\/strong><span>WINK responds in whatever language the student types in, opening the door for every student to engage fully and confidently.<\/span><\/div>\n<div class=\"service-item\"><strong>Connects students to the right resources<\/strong><span>WINK is built to recognize when a student could benefit from additional support and points them toward trusted resources, including established resources like the 988 crisis line.<\/span><\/div>\n<div class=\"service-item\"><strong>Promotes critical thinking and a growth mindset<\/strong><span>WINK encourages productive struggle and self-directed problem-solving.<\/span><\/div>\n<div class=\"service-item\"><strong>Grounded in the student's real coursework<\/strong><span>Because it works from uploaded syllabi, notes, and assignments, guidance is always tied to what the student is actually learning.<\/span><\/div>\n<div class=\"service-item\"><strong>Built-in planning tools<\/strong><span>Including a what-if grade calculator that helps students see the real-world impact of their choices and plan their semester with intention.<\/span><\/div>\n<\/div>\n<div class=\"info-callout\">Ask. Organize. Succeed.<\/div>"};
     function openInfoModal(page, e) {
       if (e) e.preventDefault();
       const content = document.getElementById('info-modal-content');

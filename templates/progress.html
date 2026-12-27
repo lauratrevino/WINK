@@ -12,8 +12,8 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <style nonce="{{ csp_nonce() }}">
   :root {
-    --navy: #002855; --navy-deep: #001833; --navy2: #0b477e; --orange: #FF8200;
-    --light-bg: #f4f6fb; --muted: #6b7a99; --border: #dde3f0; --gray-text: #2d3548;
+    --navy: var(--school-primary,#002855); --navy-deep: var(--school-primary-dark,#001833); --navy2: var(--school-primary,#0B477E); --orange: var(--school-accent,#FF8200);
+    --light-bg: #f4f6fb; --muted: #55627d; --border: #dde3f0; --gray-text: #2d3548;
     --green: #16a34a; --green-soft: #e7f6ec;
     --slate: #64748b;
   }
@@ -91,7 +91,7 @@
   }
   .ring-card::after {
     content: ''; position: absolute; right: -15%; top: -50%; width: 60%; height: 200%;
-    background: radial-gradient(ellipse at center, rgba(255,130,0,0.16) 0%, transparent 70%);
+    background: radial-gradient(ellipse at center, rgba(var(--school-accent-rgb,255,130,0),0.16) 0%, transparent 70%);
     pointer-events: none;
   }
   .ring-svg { flex-shrink: 0; position: relative; z-index: 1; }
@@ -146,7 +146,7 @@
   .course-color-6{background:#EAB308}.course-color-7{background:#EC4899}
   .course-color-8{background:#6366F1}.course-color-9{background:#84CC16}
   .course-color-10{background:#F97316}.course-color-11{background:#06B6D4}
-  .course-color-fallback{background:#94A3B8}
+  .course-color-fallback{background:#636e7e}
   .hidden{display:none}
   .week-val { font-size: 10.5px; font-weight: 700; color: var(--navy); margin-bottom: 6px; }
   .week-label { font-size: 9.5px; color: var(--muted); margin-top: 1px; white-space: nowrap; }

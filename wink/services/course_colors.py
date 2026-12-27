@@ -3,18 +3,18 @@ from ..errors import log_error
 from ..extensions import db_cursor
 
 WINK_COURSE_COLOR_PALETTE = [
-    '#FF8200',  
-    '#0EA5E9',  
-    '#22C55E',  
-    '#A855F7',  
-    '#EF4444',  
-    '#14B8A6',  
-    '#EAB308',  
-    '#EC4899',  
-    '#6366F1',  
-    '#84CC16',  
-    '#F97316',  
-    '#06B6D4',  
+    '#B45309',  
+    '#0369A1',  
+    '#15803D',  
+    '#7E22CE',  
+    '#C62828',  
+    '#0F766E',  
+    '#8A6100',  
+    '#BE185D',  
+    '#4338CA',  
+    '#4D7C0F',  
+    '#C2410C',  
+    '#0E7490',  
 ]
 
 
