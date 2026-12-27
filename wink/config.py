@@ -246,3 +246,6 @@ LTI_JWKS_URL = f"https://developer.blackboard.com/api/v1/management/applications
 # Schools you have turned on: the deployment ID(s) Blackboard shows their
 # administrator, separated by commas. Set this on Render. Empty means none.
 LTI_DEPLOYMENT_IDS = {d.strip() for d in os.environ.get("LTI_DEPLOYMENT_IDS", "").split(",") if d.strip()}
+
+# Downloading every student conversation at once is off unless turned on.
+ALLOW_FULL_EXPORT = os.environ.get("WINK_ALLOW_FULL_EXPORT", "") == "1"

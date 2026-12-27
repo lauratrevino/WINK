@@ -1,5 +1,7 @@
 import json
+import os
 import secrets
+import shutil
 from datetime import timedelta
 from statistics import median
 
@@ -672,6 +674,26 @@ def compute_engagement_insights(cur):
     return out
 
 
+def _delete_student_content(cur, student_id):
+    """Removes what the student typed or uploaded. What is left is counts and
+    timings (events without their details, token usage, time on pages)."""
+    for table in ("document_chunks", "deadlines", "answer_logs", "conversations", "documents",
+                  "practice_questions", "grading_weights", "course_colors", "password_resets",
+                  "lti_links"):
+        cur.execute(f"DELETE FROM {table} WHERE student_id=%s", (student_id,))
+    cur.execute("UPDATE events SET payload='{}' WHERE student_id=%s", (student_id,))
+
+
+def remove_student_files(student_id):
+    """Call only after the database deletion has been committed."""
+    folder = os.path.join(config.UPLOAD_FOLDER, str(int(student_id)))
+    try:
+        if os.path.isdir(folder):
+            shutil.rmtree(folder)
+    except OSError as e:
+        log_error("services.analytics.remove_student_files", e)
+
+
 def _anonymize_student_sql(cur, student_id):
     """The actual SQL work of anonymize_student_record() below, using a
     cursor the caller already has open — no connection handling, no
@@ -694,16 +716,16 @@ def _anonymize_student_sql(cur, student_id):
                    password_hash=%s, anonymized_at=NOW() WHERE id=%s""",
                 ("Anonymized", f"Student-{code}", f"anon-{code}@anonymized.wink",
                  generate_password_hash(secrets.token_hex(32)), student_id))
-    # Scrub any email address left behind in this student's own event
-    # payloads (from before email-in-events was stopped).
-    cur.execute("""UPDATE events SET payload = (payload::jsonb - 'email')::text
-                   WHERE student_id=%s AND payload::jsonb ? 'email'""", (student_id,))
+    _delete_student_content(cur, student_id)
+    cur.execute("""UPDATE students SET university_other_name=NULL, mfa_secret=NULL, mfa_enabled=FALSE
+                   WHERE id=%s""", (student_id,))
     # email_events (SES bounce/complaint log) has no foreign key to the
     # students table — it's keyed by email address alone — so it has to be
     # scrubbed by matching the original address directly, using the value
     # captured above before it was overwritten.
     if original_email:
-        cur.execute("""UPDATE email_events SET email=%s WHERE lower(email)=lower(%s)""",
+        cur.execute("DELETE FROM waitlist WHERE lower(email)=lower(%s)", (original_email,))
+        cur.execute("""UPDATE email_events SET email=%s, detail=NULL WHERE lower(email)=lower(%s)""",
                     (f"anon-{code}@anonymized.wink", original_email))
         cur.execute("""UPDATE email_suppressions SET email=%s WHERE lower(email)=lower(%s)""",
                     (f"anon-{code}@anonymized.wink", original_email))
@@ -717,18 +739,11 @@ def anonymize_student_record(student_id):
     address from every place WINK logs it independently of the students
     row itself.
 
-    Irreversible: the original name/email are overwritten, not stored
-    anywhere else. Login is disabled (password hash randomized) since the
-    account can no longer be meaningfully identified by its owner anyway.
-
-    Scope, to be upfront about it: this scrubs the student row, WINK's own
-    system-generated event payloads, and email_events (SES bounce/complaint
-    records, which are keyed by email address independently of the student
-    row and would otherwise keep the original address forever). It does
-    NOT search conversation text or document content for a name a student
-    may have typed themselves (e.g. "hi, I'm Jane") — that content stays
-    as uploaded/written, since altering it would corrupt the saved
-    record it exists to preserve.
+    Irreversible. The name and email are overwritten, and the student's
+    documents, chats, questions, deadlines, practice and grade entries are
+    deleted, along with their uploaded files. Only activity counts and timings
+    remain. It cannot reach database backups or archive files downloaded
+    earlier.
 
     This function manages its own connection/commit — fine for the
     admin-triggered action, which has nothing else that needs to succeed
@@ -743,4 +758,7 @@ def anonymize_student_record(student_id):
     if not config.DB_URL:
         return None
     with db_cursor(commit=True) as cur:
-        return _anonymize_student_sql(cur, student_id)
+        label = _anonymize_student_sql(cur, student_id)
+    if label:
+        remove_student_files(student_id)
+    return label

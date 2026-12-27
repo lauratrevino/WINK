@@ -12,7 +12,7 @@ from ..errors import log_error
 from ..extensions import db_cursor
 from ..security import (current_student, login_required, login_required_before_terms,
                         needs_terms_acceptance, rate_limited)
-from ..services.analytics import _anonymize_student_sql, log_event
+from ..services.analytics import _anonymize_student_sql, log_event, remove_student_files
 from ..services.deadlines import extract_deadlines, insert_deadlines
 from ..services.email import send_email
 from ..timeutil import utcnow_naive, is_valid_timezone
@@ -501,9 +501,9 @@ def delete_account():
     account's perspective but the anonymization it promised silently
     didn't happen.
 
-    Deleting your account removes your ability to log in and replaces your
-    identity with "Student-xxxx". The de-identified activity data is kept,
-    as described in the Privacy Policy."""
+    Deleting your account removes your ability to log in, replaces your
+    identity with "Student-xxxx" and deletes your documents, chats and other
+    content, as described in the Privacy Policy."""
     s = g.student
     if not config.DB_URL:
         return jsonify({"error": "No database"}), 500
@@ -515,6 +515,7 @@ def delete_account():
             cur.execute("UPDATE students SET account_deleted_at=NOW() WHERE id=%s AND account_deleted_at IS NULL",
                         (s["id"],))
             _anonymize_student_sql(cur, s["id"])
+        remove_student_files(s["id"])
         log_event(s["id"], "account_deleted")
         session.clear()
         return jsonify({"ok": True})

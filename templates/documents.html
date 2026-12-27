@@ -337,6 +337,11 @@
                         </svg>
                       </span>
                       <a class="doc-name-text" href="{{ url_for('documents.download_file', doc_id=doc.id) }}" target="_blank" rel="noopener">{{ doc.orig_name }}</a>
+                      {% if not doc.content %}
+                      <span class="badge" style="background:#fff7ec;color:#8a4b00;margin-left:6px;font-size:10px;">⚠ No text could be read</span>
+                      {% elif '[...extraction stopped early' in doc.content or '[...sheet truncated' in doc.content or '[Document truncated at' in doc.content %}
+                      <span class="badge" title="WINK may miss things near the end of this file." style="background:#fff7ec;color:#8a4b00;margin-left:6px;font-size:10px;">⚠ Only partly read</span>
+                      {% endif %}
                       {% if doc.chunking_failed %}
                       <span class="badge" title="WINK couldn't finish processing this file for smarter search — it may not show up in answers about your other courses' content. Try deleting and re-uploading it." style="background:#fef2f2;color:#b91c1c;margin-left:6px;font-size:10px;">⚠ Processing issue</span>
                       {% endif %}

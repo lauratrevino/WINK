@@ -34,6 +34,8 @@ def quality_dashboard():
 @admin_required
 def export_full_json():
     """Every logged exchange, for content analysis."""
+    if not config.ALLOW_FULL_EXPORT:
+        abort(404)
     try:
         rows = answer_log.get_full_sample()
         log_event(g.student["id"], "quality_export", {
@@ -52,6 +54,8 @@ def export_full_csv():
     content-analysis tools (NVivo, Atlas.ti, Excel) actually want."""
     import csv
     import io
+    if not config.ALLOW_FULL_EXPORT:
+        abort(404)
     try:
         rows = answer_log.get_full_sample()
         log_event(g.student["id"], "quality_export", {

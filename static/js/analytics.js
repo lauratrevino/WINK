@@ -175,10 +175,9 @@
     async function anonymizeStudent(studentId) {
       const ok = await winkConfirm({
         title: 'Anonymize this student?',
-        message: "This is IRREVERSIBLE — their name/email will be replaced with an " +
-          "untraceable label, and they won't be able to log in again. Their " +
-          "conversations, documents, and activity data stay intact for analysis, " +
-          "just no longer tied to an identifiable name.",
+        message: "This is IRREVERSIBLE. Their name and email are replaced with a label, " +
+          "they can't log in again, and their files, chats, deadlines, practice and " +
+          "grade entries are deleted. Only activity counts are kept.",
         confirmLabel: 'Anonymize',
         danger: true
       });

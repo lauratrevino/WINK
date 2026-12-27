@@ -88,3 +88,10 @@ def test_admin_can_remove_a_wrong_number_for_good(app, client, monkeypatch):
         assert sp.get_help("Remove College")["crisis_phone"] == ""
         sp._fetch_help("Remove College")
         assert sp.get_help("Remove College")["crisis_phone"] == ""
+
+
+def test_chat_instructions_coach_on_graded_work():
+    text = build_chat_instructions(STUDENT, "2026-12-27", "Sample College", "")
+    assert "ACADEMIC INTEGRITY" in text
+    assert "COACH by default" in text
+    assert "never refuse" not in text
