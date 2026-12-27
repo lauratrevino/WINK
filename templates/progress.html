@@ -459,7 +459,7 @@ async function loadProgress() {
               <span class="course-name">${escapeHtml(c.course)}</span>
               <div class="course-frac-wrap">
                 <span class="course-frac-label">Assignments</span>
-                <span class="course-frac">${c.completed} / ${c.total} · ${pct}%</span>
+                <span class="course-frac">${c.completed} / ${c.total} · ${c.total > 0 ? Math.round((c.completed / c.total) * 100) : 0}%</span>
               </div>
             </div>
             <div class="course-bar-track"><div class="course-bar-fill w-${pct} ${colorClass}"></div></div>

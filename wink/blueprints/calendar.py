@@ -256,6 +256,8 @@ def send_deadline_reminders(run_id):
         cur.execute("""SELECT d.id, d.title, d.due_date, d.course, s.id as sid, s.email, s.first_name
                        FROM deadlines d JOIN students s ON s.id = d.student_id
                        WHERE d.reminded = FALSE
+                       AND d.completed IS NOT TRUE AND d.status IS DISTINCT FROM 'superseded'
+                       AND s.is_demo IS NOT TRUE
                        AND d.due_date BETWEEN (NOW() AT TIME ZONE %s)::date
                                        AND (NOW() AT TIME ZONE %s)::date + 3
                        AND s.is_active IS TRUE
@@ -325,6 +327,8 @@ def send_weekly_digest(run_id):
         cur.execute("""SELECT d.id, d.title, d.due_date, d.course, s.id as sid, s.email, s.first_name
                        FROM deadlines d JOIN students s ON s.id = d.student_id
                        WHERE d.due_date BETWEEN %s AND %s
+                       AND d.completed IS NOT TRUE AND d.status IS DISTINCT FROM 'superseded'
+                       AND s.is_demo IS NOT TRUE
                        AND s.is_active IS TRUE
                        AND s.account_deleted_at IS NULL
                        ORDER BY s.id, d.due_date""", (week_start, week_end))

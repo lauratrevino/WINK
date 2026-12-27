@@ -599,7 +599,7 @@ def compute_engagement_insights(cur):
 
     cur.execute("""
         SELECT d.due_date, COUNT(*) as n FROM deadlines d JOIN students s ON s.id = d.student_id
-        WHERE d.due_date IS NOT NULL AND s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE GROUP BY d.due_date""")
+        WHERE d.due_date IS NOT NULL AND d.status IS DISTINCT FROM 'superseded' AND s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE GROUP BY d.due_date""")
     due_by_date = {r["due_date"]: r["n"] for r in cur.fetchall()}
     cur.execute(f"""
         SELECT ({LOCAL_EVENT})::date as d, COUNT(*) as n FROM events e JOIN students s ON s.id = e.student_id
@@ -643,7 +643,7 @@ def compute_engagement_insights(cur):
             WHERE EXISTS (
               SELECT 1 FROM documents gd
               WHERE gd.student_id IS NULL
-                AND lower(gd.university) = lower(st.university)
+                AND lower(gd.university) IN (lower(st.university), 'all')
                 AND gd.uploaded_at <= e.created_at
             )
           ) as with_docs,

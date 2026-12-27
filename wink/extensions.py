@@ -464,6 +464,16 @@ def init_db():
         cur.execute("ALTER TABLE deadlines ADD COLUMN IF NOT EXISTS color TEXT")
         cur.execute("ALTER TABLE deadlines ADD COLUMN IF NOT EXISTS completed BOOLEAN NOT NULL DEFAULT FALSE")
         cur.execute("ALTER TABLE deadlines ADD COLUMN IF NOT EXISTS completed_at TIMESTAMP")
+        # Kept so "Restore original" can undo a student's correction.
+        cur.execute("ALTER TABLE deadlines ADD COLUMN IF NOT EXISTS original_title TEXT")
+        cur.execute("ALTER TABLE deadlines ADD COLUMN IF NOT EXISTS original_due_date DATE")
+        # Also created by migrations; repeated so a new install works without them.
+        cur.execute("ALTER TABLE students ADD COLUMN IF NOT EXISTS university_other_name TEXT")
+        cur.execute("""CREATE TABLE IF NOT EXISTS campus_resources (
+            id SERIAL PRIMARY KEY, university TEXT NOT NULL, resource_key TEXT NOT NULL,
+            display_name TEXT NOT NULL, contact_info TEXT NOT NULL DEFAULT '',
+            source_urls TEXT DEFAULT '[]', refreshed_at TIMESTAMP NOT NULL DEFAULT NOW(),
+            UNIQUE(university, resource_key))""")
 
         cur.execute("ALTER TABLE practice_questions ADD COLUMN IF NOT EXISTS qtype TEXT NOT NULL DEFAULT 'review'")
         cur.execute("ALTER TABLE practice_questions ADD COLUMN IF NOT EXISTS options TEXT")

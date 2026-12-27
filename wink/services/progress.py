@@ -25,7 +25,7 @@ def _completion_stats(cur, student_id, zone):
                COUNT(*) FILTER (WHERE completed AND completed_at IS NOT NULL
                                  AND ((completed_at AT TIME ZONE 'UTC') AT TIME ZONE %s)::date <= due_date) as on_time
         FROM deadlines
-        WHERE student_id = %s AND due_date IS NOT NULL
+        WHERE student_id = %s AND due_date IS NOT NULL AND status IS DISTINCT FROM 'superseded'
     """, (zone, student_id))
     return dict(cur.fetchone())
 
@@ -150,7 +150,7 @@ def _weekly_questions_this_vs_last(cur, student_id, zone):
 def _completed_this_week(cur, student_id, zone):
     cur.execute("""
         SELECT COUNT(*) as n FROM deadlines
-        WHERE student_id = %s AND completed
+        WHERE student_id = %s AND completed AND status IS DISTINCT FROM 'superseded'
         AND DATE_TRUNC('week', (completed_at AT TIME ZONE 'UTC') AT TIME ZONE %s)
             = DATE_TRUNC('week', NOW() AT TIME ZONE %s)
     """, (student_id, zone, zone))
@@ -178,7 +178,7 @@ def _by_course_breakdown(cur, student_id, zone):
                COUNT(*) FILTER (WHERE completed AND completed_at IS NOT NULL
                                  AND ((completed_at AT TIME ZONE 'UTC') AT TIME ZONE %s)::date <= due_date) as on_time
         FROM deadlines
-        WHERE student_id = %s AND due_date IS NOT NULL AND is_personal IS NOT TRUE
+        WHERE student_id = %s AND due_date IS NOT NULL AND is_personal IS NOT TRUE AND status IS DISTINCT FROM 'superseded'
         GROUP BY course
     """, (zone, student_id))
     by_course = {r["course"]: {"course": r["course"], "total": r["total"], "completed": r["completed"],
@@ -296,7 +296,7 @@ def get_student_progress(student_id, days_back=30):
                     FROM deadlines WHERE student_id = %s
                 """, (student_id,))
                 row = cur.fetchone()
-                cur.execute("""SELECT COUNT(*) as n FROM deadlines WHERE student_id = %s AND completed
+                cur.execute("""SELECT COUNT(*) as n FROM deadlines WHERE student_id = %s AND completed AND status IS DISTINCT FROM 'superseded'
                                AND completed_at >= NOW() - (%s * INTERVAL '1 day')""", (student_id, days_back))
                 snapshot["deadlines_completed"] = cur.fetchone()["n"]
             if row:

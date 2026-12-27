@@ -61,7 +61,7 @@ def get_deadline_followthrough(cur):
                           COUNT(*) FILTER (WHERE NOT d.completed) AS overdue_open
                    FROM deadlines d JOIN students s ON s.id = d.student_id
                    WHERE s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE AND d.is_personal IS NOT TRUE
-                     AND d.due_date IS NOT NULL
+                     AND d.due_date IS NOT NULL AND d.status IS DISTINCT FROM 'superseded'
                      AND d.due_date < (NOW() AT TIME ZONE COALESCE(NULLIF(s.timezone,''), %(zone)s))::date
                    GROUP BY d.student_id""", {"zone": config.APP_TIMEZONE})
     return {r["student_id"]: dict(r) for r in cur.fetchall()}

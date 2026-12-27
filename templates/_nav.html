@@ -85,7 +85,7 @@
 <dialog class="report-dialog" id="report-dialog" aria-labelledby="report-title">
   <h2 id="report-title">Report a Problem</h2>
   <label for="report-text">What happened?</label>
-  <textarea id="report-text" rows="5" maxlength="4000"></textarea>
+  <textarea id="report-text" aria-label="Describe the problem" rows="5" maxlength="4000"></textarea>
   <p id="report-status" role="status"></p>
   {% if is_admin %}<p><a href="/problem-reports">View all reports</a></p>{% endif %}
   <div class="report-actions">

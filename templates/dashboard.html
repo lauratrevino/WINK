@@ -227,7 +227,7 @@
               <div class="profile-label">Classification</div>
               <div class="profile-value" id="profile-view-classification"><span class="badge">{{ s.classification }}</span></div>
               <div class="profile-edit" style="display:none;">
-                <select id="profile-input-classification" class="profile-input">
+                <select id="profile-input-classification" aria-label="Classification" class="profile-input">
                   {% for c in classifications %}
                   <option value="{{ c }}" {{ 'selected' if c == s.classification else '' }}>{{ c }}</option>
                   {% endfor %}
@@ -238,7 +238,7 @@
               <div class="profile-label">Major</div>
               <div class="profile-value" id="profile-view-major">{{ s.major }}</div>
               <div class="profile-edit" style="display:none;">
-                <select id="profile-input-major" class="profile-input">
+                <select id="profile-input-major" aria-label="Major" class="profile-input">
                   {% for m in majors %}
                   <option value="{{ m }}" {{ 'selected' if m == s.major else '' }}>{{ m }}</option>
                   {% endfor %}
@@ -250,10 +250,10 @@
               <div class="profile-value" id="profile-view-university">{{ s.university or 'Not set' }}</div>
               <div class="profile-edit" style="display:none;">
                 <div class="uni-edit-row">
-                  <input type="text" placeholder="Search…" autocomplete="off"
+                  <input type="text" placeholder="Search…" aria-label="Search schools" autocomplete="off"
                          class="profile-input uni-search-input"
                          oninput="filterUniversityOptions(this.value, 'profile-input-university')">
-                  <select id="profile-input-university" class="profile-input uni-select">
+                  <select id="profile-input-university" aria-label="School" class="profile-input uni-select">
                     <option value="">Select a university…</option>
                     {% for u in universities[1:] %}<option value="{{ u }}">{{ u }}</option>{% endfor %}
                 </select>

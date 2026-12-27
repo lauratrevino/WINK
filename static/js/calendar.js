@@ -429,6 +429,9 @@
               <input type="text" data-field="title" value="${escapeHtml(it.title)}" aria-label="Corrected title">
               <input type="date" data-field="due_date" value="${it.due_date || ''}" aria-label="Corrected due date">
               <button class="primary" data-action="save-correct">Save</button>
+            </div>` : status === 'superseded' ? `
+            <div class="day-item-actions" data-id="${it.id}">
+              <button data-action="restore-original">↺ Restore</button>
             </div>` : '';
           return `
           <div class="day-item${it.completed ? ' completed' : ''}">
@@ -484,7 +487,7 @@
         return;
       }
       if (action === 'restore-original') {
-        if (!window.confirm('Restore this item to its original detected date and title?')) return;
+        if (!window.confirm('Restore this item as it was first detected?')) return;
         await sendDeadlineStatus(id, 'detected');
         return;
       }

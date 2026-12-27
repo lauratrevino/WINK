@@ -123,7 +123,7 @@
         <div class="chat-input-row">
           <button class="btn-icon-round" id="upload-btn" onclick="document.getElementById('chat-file-input').click()" title="Upload a document" aria-label="Upload a document">＋</button>
           <input type="file" id="chat-file-input" style="display:none" onchange="handleChatFileUpload(event)" aria-label="Upload a document">
-          <textarea id="chat-input" placeholder="Ask WINK anything about your courses…" rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+          <textarea id="chat-input" aria-label="Ask WINK a question" placeholder="Ask WINK anything about your courses…" rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
           <button class="btn-icon-round" id="mic-btn" onclick="toggleVoiceInput()" title="Speak your question" aria-label="Speak your question">🎤</button>
           <button class="btn-send" id="send-btn" onclick="sendMessage()" aria-label="Send message">➤</button>
         </div>

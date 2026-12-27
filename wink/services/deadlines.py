@@ -1,6 +1,7 @@
 import calendar as _pycalendar
 import secrets
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from .. import config
 from ..errors import log_error
@@ -148,7 +149,7 @@ def _expand_recurrence(start, frequency, until):
             year = running_date.year + (month - 1) // 12
             month = (month - 1) % 12 + 1
             last_day = _pycalendar.monthrange(year, month)[1]
-            running_date = running_date.replace(year=year, month=month, day=min(running_date.day, last_day))
+            running_date = running_date.replace(year=year, month=month, day=min(start.day, last_day))
         if running_date > until:
             break
         dates.append(running_date)
@@ -257,12 +258,22 @@ def set_deadline_status(deadline_id, student_id, status, title=None, due_date=No
         with db_cursor(commit=True) as cur:
             if title is not None or due_date is not None:
                 cur.execute("""UPDATE deadlines SET
+                               original_title = COALESCE(original_title, title),
+                               original_due_date = COALESCE(original_due_date, due_date),
                                title = COALESCE(%s, title),
                                due_date = COALESCE(%s, due_date),
                                status = %s, confirmed_at = NOW()
                                WHERE id=%s AND student_id=%s
                                RETURNING id, title, due_date, status""",
                             (title, due_date, status, deadline_id, student_id))
+            elif status == "detected":
+                cur.execute("""UPDATE deadlines SET status = 'detected',
+                               title = COALESCE(original_title, title),
+                               due_date = COALESCE(original_due_date, due_date),
+                               original_title = NULL, original_due_date = NULL
+                               WHERE id=%s AND student_id=%s
+                               RETURNING id, title, due_date, status""",
+                            (deadline_id, student_id))
             else:
                 cur.execute("""UPDATE deadlines SET status = %s,
                                confirmed_at = CASE WHEN %s IN ('confirmed','corrected') THEN NOW() ELSE confirmed_at END
@@ -322,7 +333,7 @@ def get_upcoming_deadlines(sid, days_ahead=14, confirmed_only=False):
         return []
     try:
         query = """SELECT id, course, title, due_date, status, completed FROM deadlines
-                   WHERE student_id=%s AND due_date >= (NOW() AT TIME ZONE %s)::date
+                   WHERE student_id=%s AND status IS DISTINCT FROM 'superseded' AND due_date >= (NOW() AT TIME ZONE %s)::date
                    AND due_date <= (NOW() AT TIME ZONE %s)::date + %s::int"""
         if confirmed_only:
             query += " AND status IN ('confirmed','corrected')"
@@ -369,7 +380,7 @@ def build_study_plan(sid, weeks_ahead=4):
     with db_cursor() as cur:
         zone = student_zone(cur, sid)
     today = datetime.now(ZoneInfo(zone)).date()
-    rows = [r for r in get_all_deadlines(sid) if r.get("due_date")]
+    rows = [r for r in get_all_deadlines(sid) if r.get("due_date") and r.get("status") != "superseded"]
     due_questions = get_due_questions(sid, limit=200, tz=zone)
 
     weeks = []
@@ -391,21 +402,27 @@ def build_study_plan(sid, weeks_ahead=4):
 
 
 def detect_deadline_conflicts(sid, window_days=5, min_items=3):
-    rows = get_all_deadlines(sid)
-    dated = [r for r in rows if r.get("due_date")]
+    with db_cursor() as cur:
+        zone = student_zone(cur, sid)
+    today = datetime.now(ZoneInfo(zone)).date().isoformat()
+    # Only what is still ahead and not dismissed.
+    dated = [r for r in get_all_deadlines(sid)
+             if r.get("due_date") and r["due_date"] >= today and r.get("status") != "superseded"]
     dated.sort(key=lambda r: r["due_date"])
 
     clusters = []
     current = []
-    prev_date = None
+    first_date = None
     for r in dated:
         d = datetime.strptime(r["due_date"], "%Y-%m-%d").date()
-        if prev_date is not None and (d - prev_date).days > window_days:
+        # A busy stretch spans at most window_days from its first item, so a
+        # steady weekly load is not reported as one semester-long pile-up.
+        if first_date is None or (d - first_date).days > window_days:
             if len(current) >= min_items:
                 clusters.append(current)
             current = []
+            first_date = d
         current.append(r)
-        prev_date = d
     if len(current) >= min_items:
         clusters.append(current)
     return clusters
@@ -414,7 +431,7 @@ def detect_deadline_conflicts(sid, window_days=5, min_items=3):
 def build_deadlines_context(sid, now=None):
     if not config.DB_URL:
         return "\n\nNo deadline data available (no database configured)."
-    rows = get_all_deadlines(sid)
+    rows = [r for r in get_all_deadlines(sid) if r.get("status") != "superseded"]
     if not rows:
         return ("\n\nNo deadlines have been extracted yet. This can mean the student's "
                 "documents don't contain a schedule of specific dates, or nothing has "

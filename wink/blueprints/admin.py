@@ -178,7 +178,7 @@ def analytics_data_full():
 
 
             cur.execute("""SELECT COUNT(*) as n FROM deadlines d JOIN students s ON s.id = d.student_id
-                           WHERE d.due_date >= (NOW() AT TIME ZONE %s)::date AND s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE""",
+                           WHERE d.due_date >= (NOW() AT TIME ZONE %s)::date AND d.status IS DISTINCT FROM 'superseded' AND s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE""",
                         (config.APP_TIMEZONE,))
             total_deadlines = cur.fetchone()["n"]
 
