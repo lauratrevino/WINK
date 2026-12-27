@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="{{ static_url('images/favicon.ico') }}" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ static_url('images/favicon-32.png') }}">
+  <link rel="icon" type="image/png" sizes="16x16" href="{{ static_url('images/favicon-16.png') }}">
+  <link rel="apple-touch-icon" href="{{ static_url('images/favicon-180.png') }}">
+<title>Privacy Policy | My WINK</title>
+<style nonce="{{ csp_nonce() }}">
+  :root {
+    --navy: var(--school-primary,#002855); --orange: var(--school-accent,#FF8200); --muted: #55627d; --gray-text: #26364f;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+    background: var(--navy);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Modal shell — matches the About/Services info-modal exactly */
+  .wink-modal-overlay {
+    display: flex; position: fixed; inset: 0; background: rgba(0,20,50,0.45);
+    z-index: 9000; align-items: center; justify-content: center; padding: 20px;
+  }
+  .wink-modal-card {
+    background: #fff; border-radius: 14px; width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3); position: relative;
+  }
+  .wink-modal-close {
+    position: absolute; top: 14px; right: 16px; z-index: 3;
+    background: none; border: none; font-size: 24px; color: #fff; cursor: pointer;
+  }
+  .wink-modal-close:hover { color: var(--orange); background: transparent; }
+
+  .info-modal-card {
+    max-width: 760px; padding: 0; overflow: hidden;
+    border: 2px solid var(--navy); border-top: 7px solid var(--orange);
+    box-shadow: 0 24px 70px rgba(0,20,50,.38);
+  }
+  .info-modal-content {
+    max-height: 72vh; overflow-y: auto; padding: 0 28px 28px;
+    color: var(--gray-text); line-height: 1.58; font-size: 14px;
+  }
+  .info-title-band {
+    margin: 0 -28px 22px; padding: 13px 28px 11px;
+    background: linear-gradient(135deg, var(--school-primary,#002855) 0%, var(--school-primary,#0B477E) 100%);
+    border-bottom: 5px solid var(--orange); color: #fff;
+  }
+  .info-title-band h2 { color: #fff; margin: 2px 0 0; font-size: 19px; }
+  .info-kicker { color: #ffad55; font-size: 11px; font-weight: 900; letter-spacing: .14em; }
+
+  .updated { font-size: 13px; color: var(--muted); margin: 18px 0 22px; }
+  .info-modal-content h3 { color: var(--navy); font-size: 16px; font-weight: 700; margin: 24px 0 8px; }
+  .info-modal-content p { font-size: 14.5px; line-height: 1.65; margin-bottom: 12px; }
+  .info-modal-content ul { margin: 8px 0 12px 22px; }
+  .info-modal-content li { font-size: 14.5px; line-height: 1.65; margin-bottom: 6px; }
+  a.inline { color: var(--navy); font-weight: 600; }
+
+  @media (max-width: 600px) {
+    .info-modal-content { padding-left: 18px; padding-right: 18px; }
+    .info-title-band { margin-left: -18px; margin-right: -18px; padding-left: 18px; padding-right: 18px; }
+    .wink-modal-overlay { padding: 0; }
+    .wink-modal-card { border-radius: 0; min-height: 100vh; }
+    .info-modal-content { max-height: calc(100vh - 60px); }
+  }
+</style>
+</head>
+<body>
+<div class="wink-modal-overlay" id="page-modal">
+  <div class="wink-modal-card info-modal-card">
+    <button type="button" class="wink-modal-close" id="page-modal-close" aria-label="Close">&times;</button>
+    <div class="info-modal-content">
+      <div class="info-title-band">
+        <span class="info-kicker">My WINK</span>
+        <h2>Privacy Policy</h2>
+      </div>
+      <p class="updated">Effective Date: {{ updated_date }}</p>
+
+      <p>My WINK is a free, AI-powered academic support platform for college students. WINK is its AI academic coach. This page explains what information is collected, how it is used and shared, and how it is protected.</p>
+
+      <h3>My WINK Is Independently Developed and Operated</h3>
+      <p>My WINK is independently designed, built, and administered by Dr. Laura L. Trevino. It is not a service of any university.</p>
+      <p><strong>As administrator, Dr. Trevino can view information you enter into or generate through WINK, including uploaded documents, questions, AI responses, deadlines, practice activity, and grade-calculator information, for any account.</strong> WINK is not an anonymous or private communication channel.</p>
+
+      <h3>If You Are One of Dr. Trevino's Students</h3>
+      <p>Using My WINK is optional. Using it, not using it, or deleting your account has no effect on your grades or your standing in any course.</p>
+
+      <h3>Information We Collect</h3>
+      <ul>
+        <li><strong>Account information:</strong> name, email address, and password (stored only as a secure hash, never in plain text).</li>
+        <li><strong>Academic profile:</strong> university, classification, major, first-generation status, and preferred reply language.</li>
+        <li><strong>Uploaded documents:</strong> course materials you upload, such as syllabi, calendars, and assignments.</li>
+        <li><strong>Your activity:</strong> questions and messages you send, WINK's responses, deadlines, practice and grade-calculator entries, and problem reports you send. If you open WINK from Blackboard, we also store the ID Blackboard sends for you so we can sign you in.</li>
+        <li><strong>Usage data:</strong> sign-ins, pages visited, time spent, features used, and similar activity.</li>
+        <li><strong>Other:</strong> time zone, your network (IP) address to limit abuse, and whether an email to you bounced or was marked as spam.</li>
+      </ul>
+
+      <h3>Data Collection</h3>
+      <p>The information above is collected and used to:</p>
+      <ul>
+        <li>Provide WINK to you: answer your questions, read your course materials, track deadlines, and show your progress.</li>
+        <li>Find and fix problems and improve WINK's accuracy, features, and ease of use.</li>
+        <li>Demonstrate how WINK is used, for example in presentations to universities, funders, or partners.</li>
+      </ul>
+      <p>Anything shared outside WINK is combined or de-identified so that no individual student can be identified. Your individual conversations are never shared in a way that identifies you without your written permission.</p>
+
+      <h3>How We Use Email</h3>
+      <p>We send only account and academic-support email: account verification, password reset, upcoming-deadline reminders, and a weekly summary of what is due. We do not send marketing email, and we never sell, rent, or share your email address.</p>
+
+      <h3>Uploaded Information</h3>
+      <p>Upload only materials you are authorized to share. Do not upload passwords, Social Security numbers, financial account information, medical records, or other highly sensitive information that WINK does not need.</p>
+
+      <h3>Data Sharing</h3>
+      <p>We do not sell your personal information or use it for advertising. WINK relies on a small number of providers, used only to operate the service: Render hosts the application and its database; Anthropic processes your questions and relevant course material to generate AI responses (under commercial terms that prohibit using WINK data to train its models); Voyage AI processes excerpts of your uploaded course documents to help WINK find the most relevant material; and Amazon Web Services delivers WINK's email. Maps and topic summaries are loaded by your browser from Google Maps and Wikipedia, and voice input may be processed by your browser's maker.</p>
+
+      <h3>Data Security</h3>
+      <p>WINK uses reasonable technical and organizational safeguards, including hashed passwords, encrypted connections, strict browser security controls, protection against forged requests, and limits on repeated sign-in attempts. No internet service can guarantee absolute security.</p>
+
+      <h3>Data Retention and Deletion</h3>
+      <p>Your data is kept while your account is active. You can delete your account at any time from your Dashboard: your name and email are removed immediately, your password stops working, and you are signed out. Your past activity is kept only in de-identified form, as usage data. Conversations you delete are permanently removed after 3 months.</p>
+
+      <h3>Accuracy of AI Responses</h3>
+      <p>AI can make mistakes. Verify important academic information using official course materials, instructors, advisors, or university systems.</p>
+
+      <h3>Age</h3>
+      <p>My WINK is designed for college students and is not intended for anyone under 18.</p>
+
+      <h3>Changes to This Policy</h3>
+      <p>This policy may be updated as My WINK develops. If it changes in an important way, you will be asked to review and accept the new version the next time you sign in. The current version is always available on this page.</p>
+
+      <h3>Contact</h3>
+      <p>Questions about this policy or your data, and requests to delete your data, can be sent to <a class="inline" href="mailto:{{ support_email }}">{{ support_email }}</a>.</p>
+    </div>
+  </div>
+</div>
+
+<script nonce="{{ csp_nonce() }}">
+  document.getElementById('page-modal-close').addEventListener('click', () => {
+    window.location.href = '/';
+  });
+  document.getElementById('page-modal').addEventListener('click', (e) => {
+    if (e.target.id === 'page-modal') window.location.href = '/';
+  });
+</script>
+</body>
+</html>

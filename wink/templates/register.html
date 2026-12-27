@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="{{ static_url('images/favicon.ico') }}" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ static_url('images/favicon-32.png') }}">
+  <link rel="icon" type="image/png" sizes="16x16" href="{{ static_url('images/favicon-16.png') }}">
+  <link rel="apple-touch-icon" href="{{ static_url('images/favicon-180.png') }}">
+  <title>Create Account — WINK</title>
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <style nonce="{{ csp_nonce() }}">
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; width: 100%; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; display: block; }
+    .register-bg {
+      position: fixed; inset: 0; z-index: -2;
+      background-image: url("/art/register");
+      background-size: cover;
+      background-position: center center;
+    }
+    .register-bg-overlay {
+      position: fixed; inset: 0; z-index: -1;
+
+      background: linear-gradient(90deg,
+        rgba(240,244,252,0) 0%,
+        rgba(240,244,252,0) 35%,
+        rgba(240,244,252,0.35) 55%,
+        rgba(240,244,252,0.75) 72%,
+        rgba(240,244,252,0.94) 88%,
+        rgba(240,244,252,0.97) 100%);
+    }
+    .register-shell {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-end;
+      padding: 32px 6vw 56px;
+    }
+    .register-card-wrap { width: 100%; max-width: 428px; }
+    .register-brand { text-align: center; margin-bottom: 14px; }
+    .register-brand .wordmark {
+      font-size: 30px; font-weight: 900; color: var(--school-primary,#002855); letter-spacing: -1px;
+      font-family: Georgia, "Times New Roman", serif; line-height: 1;
+      text-shadow: 0 2px 10px rgba(255,255,255,0.85);
+    }
+    .register-brand .brand-sub {
+      font-size: 13px; font-weight: 700; color: var(--school-primary,#002855); opacity: 0.82; margin-top: 2px;
+      text-shadow: 0 1px 8px rgba(255,255,255,0.85);
+    }
+    .register-card {
+      background: linear-gradient(160deg, #ffffff 0%, #ffffff 55%, #fff7ec 100%);
+      border-radius: 20px;
+      border-top: 6px solid transparent;
+      border-image: linear-gradient(90deg, var(--school-accent,#FF8200), var(--school-accent,#ffb347), var(--school-primary,#002855)) 1;
+      box-shadow: 0 20px 60px rgba(0,20,50,0.28), 0 2px 8px rgba(0,20,50,0.10);
+      padding: 22px 24px 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .register-card::before, .register-card::after {
+      content: ''; position: absolute; border-radius: 50%; pointer-events: none;
+    }
+    .register-card::before {
+      width: 220px; height: 220px; background: radial-gradient(circle, rgba(var(--school-accent-rgb,255,130,0),0.18), transparent 70%);
+      top: -80px; right: -80px;
+    }
+    .register-card::after {
+      width: 200px; height: 200px; background: radial-gradient(circle, rgba(var(--school-primary-rgb,0,40,85),0.14), transparent 70%);
+      bottom: -70px; left: -70px;
+    }
+    .register-card-blob-3 {
+      position: absolute; pointer-events: none; border-radius: 50%;
+      width: 130px; height: 130px; background: radial-gradient(circle, rgba(34,197,94,0.10), transparent 70%);
+      top: 40%; left: -50px;
+    }
+    .register-card > * { position: relative; z-index: 1; }
+    .register-card > .register-card-blob-3 { position: absolute; }
+
+    .auth-card-header { text-align: center; margin-bottom: 6px; }
+    .auth-card-header h1 { font-size: 18px; font-weight: 800; color: var(--school-primary,#002855); margin: 0 0 3px; }
+    .auth-card-header p { font-size: 11.5px; color: #55627d; margin: 0; }
+    .auth-card-header-underline {
+      width: 40px; height: 3px; margin: 8px auto 10px; border-radius: 999px;
+      background: linear-gradient(90deg, var(--school-accent,#FF8200), var(--school-primary,#002855));
+    }
+
+    .form-section-label {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+      color: var(--school-accent,#FF8200); margin: 12px 0 6px;
+    }
+    .form-section-label:first-of-type { margin-top: 0; }
+    .form-section-label::before {
+      content: ''; width: 18px; height: 3px; border-radius: 999px;
+      background: linear-gradient(90deg, var(--school-accent,#FF8200), var(--school-primary,#002855));
+    }
+
+    .alert-danger {
+      background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c;
+      border-radius: 10px; padding: 8px 12px; font-size: 12.5px; margin-bottom: 10px;
+    }
+
+    .form-row { display: flex; gap: 8px; }
+    .form-row .form-group { flex: 1; min-width: 0; }
+    .form-group { margin-bottom: 8px; }
+    .form-group label {
+      display: block; font-size: 11.5px; font-weight: 700; color: var(--school-primary,#002855);
+      margin-bottom: 3px; letter-spacing: .01em;
+    }
+    .form-group input, .form-group select {
+      width: 100%; padding: 7px 10px; border: 1.5px solid #dde3f0; border-radius: 8px;
+      font-size: 13px; color: var(--school-primary,#002855); background: #f8f9ff; outline: none;
+      font-family: inherit; transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    }
+    .form-group input:focus, .form-group select:focus {
+      border-color: var(--school-accent,#FF8200); background: #ffffff; box-shadow: 0 0 0 3px rgba(var(--school-accent-rgb,255,130,0),0.12);
+    }
+
+    /* University combobox — replaces a plain <select> with 2,338 options
+       (unusable to scroll through on a phone) with search-as-you-type.
+       Implements the WAI-ARIA "combobox with listbox popup" pattern:
+       https://www.w3.org/WAI/ARIA/apg/patterns/combobox/ */
+    .uni-combobox { position: relative; }
+    .uni-combobox-input {
+      /* 16px, not the shared 13px other fields use — below 16px, iOS
+         Safari auto-zooms the whole page on focus, which is exactly the
+         kind of "not elegant on phones" this field was built to fix. */
+      font-size: 16px !important;
+    }
+    .uni-combobox-listbox {
+      position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 20;
+      margin: 0; padding: 4px; list-style: none;
+      background: #fff; border: 1.5px solid #dde3f0; border-radius: 10px;
+      box-shadow: 0 12px 32px rgba(var(--school-primary-rgb,0,40,85),0.16);
+      max-height: 260px; overflow-y: auto;
+    }
+    .uni-combobox-listbox[hidden] { display: none; }
+    .uni-combobox-option {
+      padding: 9px 11px; border-radius: 7px; font-size: 14px; color: var(--school-primary,#002855);
+      cursor: pointer; scroll-margin-block: 4px;
+    }
+    .uni-combobox-option.is-active { background: #fff3e6; color: var(--school-accent,#FF8200); }
+    .uni-combobox-option[aria-selected="true"] { font-weight: 700; }
+    .uni-combobox-empty { padding: 9px 11px; font-size: 13px; color: #636e7e; font-style: italic; }
+
+    .field-with-icon { position: relative; display: flex; align-items: center; }
+    .field-with-icon input { padding-right: 34px; }
+    .field-icon-btn {
+      position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; cursor: pointer; padding: 4px 6px;
+      font-size: 13px; line-height: 1; color: #55627d; border-radius: 4px;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .field-icon-btn:hover { color: var(--school-primary,#002855); background: rgba(var(--school-primary-rgb,0,40,85),0.06); }
+
+    .btn-submit {
+      width: 100%; padding: 10px; margin-top: 4px;
+      background: linear-gradient(135deg, var(--school-accent,#FF8200) 0%, var(--school-accent,#ff9a2e) 55%, var(--school-accent,#ffb347) 100%);
+      color: #fff; font-size: 14px; font-weight: 800;
+      border: none; border-radius: 10px; cursor: pointer;
+      box-shadow: 0 6px 20px rgba(var(--school-accent-rgb,255,130,0),0.38);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 26px rgba(var(--school-accent-rgb,255,130,0),0.48); }
+    .btn-submit:active { transform: translateY(0); }
+
+    .auth-alt { text-align: center; font-size: 12px; color: #55627d; margin-top: 8px; }
+    .auth-alt a { color: var(--school-primary,#002855); font-weight: 700; text-decoration: none; }
+    .auth-alt a:hover { color: var(--school-accent,#FF8200); }
+    .verify-email-msg {
+      margin-top: 10px; padding: 10px 14px;
+      background: #eaf7ee; border: 1.5px solid #7fce9a; border-left: 4px solid #2e9e52;
+      border-radius: 8px; font-size: 13px; color: #175a30; line-height: 1.5; text-align: left;
+    }
+
+    .back-link {
+      display: block; text-align: center; margin-top: 8px; padding-top: 8px;
+      border-top: 1px solid #eef0f6; font-size: 11px; color: #636e7e;
+      text-decoration: none; transition: color 0.15s;
+    }
+    .back-link:hover { color: var(--school-primary,#002855); }
+
+    @media (max-width: 480px) {
+      .register-card { padding: 22px 18px 16px; border-radius: 16px; }
+      .form-row { flex-direction: column; gap: 0; }
+      .register-shell { justify-content: center; align-items: flex-start; padding: 32px 16px; }
+      .register-bg-overlay {
+        background: linear-gradient(180deg, rgba(240,244,252,0.55) 0%, rgba(240,244,252,0.85) 100%);
+      }
+    }
+
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+    }
+
+    .skip-link {
+      position: absolute; top: -60px; left: 12px; z-index: 1000;
+      background: var(--school-primary,#002855); color: #fff; padding: 10px 18px; border-radius: 8px;
+      font-size: 13px; font-weight: 700; text-decoration: none; transition: top 0.15s;
+    }
+    .skip-link:focus { top: 12px; }
+
+    .form-group input:focus-visible, .form-group select:focus-visible,
+    .btn-submit:focus-visible, .auth-alt a:focus-visible, .back-link:focus-visible {
+      outline: 2px solid var(--school-primary,#002855); outline-offset: 2px;
+    }
+    .required-marker { color: #b91c1c; margin-left: 2px; }
+    .pw-hint { font-size: 11px; color: #636e7e; margin-top: 4px; padding-left: 16px; }
+    .pw-hint li { margin-top: 2px; }
+    .field-hint { font-size: 11.5px; color: #636e7e; margin-top: 5px; line-height: 1.4; }
+    .waitlist-done { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; border-radius: 10px; padding: 14px 16px; font-size: 14px; line-height: 1.5; margin: 8px 0 12px; }
+    .waitlist-done a { color: #065f46; font-weight: 700; }
+    @media (prefers-reduced-motion: reduce) {
+      .btn-submit, .btn-submit:hover { transition: none; transform: none; }
+    }
+
+    .agree-row { display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; line-height: 1.45; color: #26364f; margin: 14px 0; }
+    .agree-row input { width: 18px; height: 18px; flex: 0 0 auto; margin: 1px 0 0; }
+    .agree-row a { color: var(--school-primary,#002855); font-weight: 700; }
+    .btn-submit:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+</style>
+</head>
+<body>
+<script src="{{ static_url('js/scroll-reset.js') }}"></script>
+<script src="{{ static_url('js/csrf-fetch.js') }}"></script>
+<script src="{{ static_url('js/wink-ui.js') }}"></script>
+  <div class="register-bg"></div>
+  <div class="register-bg-overlay"></div>
+  <a href="#register-form" class="skip-link">Skip to registration form</a>
+  <div class="register-shell">
+    <div class="register-card-wrap">
+      <main class="register-card" aria-labelledby="register-heading">
+        <div class="register-card-blob-3" aria-hidden="true"></div>
+
+        <div class="register-brand" aria-hidden="true">
+          <div class="wordmark">WINK</div>
+          <div class="brand-sub">(What I Need to Know)</div>
+        </div>
+
+        <div class="auth-card-header">
+          {% if beta_full %}
+          <h1 id="register-heading">Registration is full 🧡</h1>
+          <p>My WINK has reached its capacity for now. Join the waitlist and you'll be invited as soon as a spot opens.</p>
+          {% else %}
+          <h1 id="register-heading">Create your account 🎓</h1>
+          <p>Set up WINK in under a minute.</p>
+          {% endif %}
+        </div>
+        <div class="auth-card-header-underline" aria-hidden="true"></div>
+
+        {% if error %}
+          <div class="alert-danger" role="alert">{{ error }}</div>
+        {% endif %}
+
+        {% if beta_full %}
+          {% if waitlisted %}
+          <div class="waitlist-done" role="status">✅ You're on the waitlist! We'll email you when a spot opens. In the meantime, you can <a href="/">try the WINK demo</a>.</div>
+          {% else %}
+          <form method="POST" action="/waitlist" class="waitlist-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+              <label for="wl_first_name">First Name</label>
+              <input type="text" id="wl_first_name" name="first_name" maxlength="100" autocomplete="given-name">
+            </div>
+            <div class="form-group">
+              <label for="wl_email">Email<span class="required-marker" aria-hidden="true">*</span></label>
+              <input type="email" id="wl_email" name="email" required autocomplete="email" placeholder="yourname@school.edu">
+            </div>
+            <div class="form-group">
+              <label for="wl_university">School</label>
+              <input type="text" id="wl_university" name="university" maxlength="200" autocomplete="organization">
+            </div>
+            <button type="submit" class="btn-submit">Join the Waitlist →</button>
+            <p class="field-hint">We'll only use your email to invite you to My WINK.</p>
+          </form>
+          {% endif %}
+        {% else %}
+        <div id="terms-step">
+          <label class="agree-row">
+            <input type="checkbox" id="terms-check" name="terms_agree" form="register-form" required>
+            <span>I agree to the <a href="/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+          </label>
+          <button type="button" class="btn-submit" id="terms-continue" hidden disabled>Continue →</button>
+        </div>
+
+        <form method="POST" action="/register" id="register-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="timezone" id="register-timezone-field">
+          <h2 class="form-section-label">Your Info</h2>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="first_name">First Name<span class="required-marker" aria-hidden="true">*</span><span class="sr-only"> (required)</span></label>
+              <input type="text" id="first_name" name="first_name" placeholder="First" required aria-required="true" autocomplete="given-name">
+            </div>
+            <div class="form-group">
+              <label for="last_name">Last Name<span class="required-marker" aria-hidden="true">*</span><span class="sr-only"> (required)</span></label>
+              <input type="text" id="last_name" name="last_name" placeholder="Last" required aria-required="true" autocomplete="family-name">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="university-input">Choose your University. If you are not a student choose Other.<span class="required-marker" aria-hidden="true">*</span><span class="sr-only"> (required)</span></label>
+            <div class="uni-combobox">
+              <input type="text" id="university-input" name="university" class="uni-combobox-input"
+                     role="combobox" aria-expanded="false" aria-autocomplete="list"
+                     aria-controls="university-listbox" aria-activedescendant=""
+                     aria-required="true" required autocomplete="off" autocapitalize="off"
+                     autocorrect="off" spellcheck="false"
+                     placeholder="Start typing your university…">
+              <ul id="university-listbox" role="listbox" class="uni-combobox-listbox" aria-label="Matching universities" hidden></ul>
+            </div>
+            <p class="field-hint">Not currently a student, or your school isn't listed? Type "Other".</p>
+          </div>
+
+          <div class="form-group" id="other_university_group" style="display:none;">
+            <label for="other_university_name">What school or organization? (since you chose "Other")<span class="required-marker" aria-hidden="true">*</span><span class="sr-only"> (required when Other is chosen)</span></label>
+            <input type="text" id="other_university_name" name="other_university_name" placeholder="e.g. your community college or high school" maxlength="200" autocomplete="organization">
+          </div>
+
+          <h2 class="form-section-label">Account</h2>
+          <div class="form-group">
+            <label for="email">Email Address<span class="required-marker" aria-hidden="true">*</span><span class="sr-only"> (required)</span></label>
+            <input type="email" id="email" name="email" placeholder="yourname@example.com" required aria-required="true" autocomplete="email">
+          </div>
+
+          <div class="form-group">
+            <label for="password">Password<span class="required-marker" aria-hidden="true">*</span><span class="sr-only"> (required)</span></label>
+            <div class="field-with-icon">
+              <input type="password" id="password" name="password" placeholder="At least 8 characters" required aria-required="true" minlength="8"
+                     autocomplete="new-password" aria-describedby="password-hint">
+              <button type="button" class="field-icon-btn" id="toggle-password-btn" aria-label="Show password">
+                <svg id="eye-icon-visible" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg id="eye-icon-hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none;">
+                  <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.86 21.86 0 0 1 5.06-6.06M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-3.22 4.51"></path>
+                  <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
+                  <path d="M1 1l22 22"></path>
+                </svg>
+              </button>
+            </div>
+            <ul class="pw-hint" id="password-hint">
+              <li>At least 8 characters</li>
+              <li>Include at least one letter and one number</li>
+            </ul>
+          </div>
+
+          <h2 class="form-section-label">Academic Details</h2>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="classification">Classification<span class="required-marker" aria-hidden="true">*</span><span class="sr-only"> (required)</span></label>
+              <select id="classification" name="classification" required aria-required="true">
+                <option value="">Select...</option>
+                {% for c in classifications %}
+                  <option value="{{ c }}">{{ c }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="major">Major<span class="required-marker" aria-hidden="true">*</span><span class="sr-only"> (required)</span></label>
+              <select id="major" name="major" required aria-required="true">
+                <option value="">Select...</option>
+                {% for m in majors %}
+                  <option value="{{ m }}">{{ m }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <fieldset style="border:none; padding:0; margin:0;">
+              <legend style="font-size:inherit; font-weight:inherit; padding:0; margin:0 0 6px;">
+                Are you a first-generation college student?<span class="required-marker" aria-hidden="true">*</span><span class="sr-only"> (required)</span>
+              </legend>
+              <label style="display:inline-flex; align-items:center; gap:6px; font-weight:normal; margin-right:20px;">
+                <input type="radio" id="first_generation_yes" name="first_generation" value="yes" required aria-required="true" style="width:auto;">
+                Yes
+              </label>
+              <label style="display:inline-flex; align-items:center; gap:6px; font-weight:normal;">
+                <input type="radio" id="first_generation_no" name="first_generation" value="no" required aria-required="true" style="width:auto;">
+                No
+              </label>
+            </fieldset>
+          </div>
+
+          <div class="form-group">
+            <label style="display:flex; align-items:flex-start; gap:8px; font-weight:normal;">
+              <input type="checkbox" id="age_confirm" name="age_confirm" required aria-required="true" style="width:auto; margin-top:3px;">
+              <span>I confirm that I am 18 years of age or older.<span class="required-marker" aria-hidden="true">*</span><span class="sr-only"> (required)</span></span>
+            </label>
+          </div>
+
+          <div class="form-group">
+            <label for="preferred_language">Preferred Reply Language</label>
+            <select id="preferred_language" name="preferred_language">
+              <option value="">Auto-detect (match whatever language I type in)</option>
+              {% for l in preferred_languages %}
+                <option value="{{ l }}">{{ l }}</option>
+              {% endfor %}
+            </select>
+            <p class="field-hint">Leave this on auto-detect and WINK will reply in whichever language you write in. Choose a specific language here if you'd rather WINK always reply in that language, even on messages you type in English.</p>
+          </div>
+
+          <button type="submit" class="btn-submit">Create My Account →</button>
+        </form>
+        {% endif %}
+
+        <div class="verify-email-msg" id="verify-email-msg" role="status" aria-live="polite" style="display:none;"></div>
+
+        <div class="auth-alt">
+          Already have an account? <a href="/#signin-panel">Sign in</a>
+        </div>
+
+        <a href="/" class="back-link">← Back to home</a>
+      </main>
+    </div>
+  </div>
+
+
+      <script nonce="{{ csp_nonce() }}">
+        window.WINK_REGISTER_DATA = { universities: {{ universities | tojson }} };
+      </script>
+      <script src="{{ static_url('js/register.js') }}"></script>
+
+</body>
+</html>

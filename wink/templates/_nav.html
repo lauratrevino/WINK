@@ -1,0 +1,145 @@
+
+<style nonce="{{ csp_nonce() }}">
+  /* nav.css (not part of this bundle) is what normally colors and fonts
+     these elements — active links, the logo, the greeting, and Log out
+     can otherwise all end up on different type/color. Forcing one
+     consistent white font-family/size/weight across the whole bar here,
+     with !important since we don't control nav.css's specificity. */
+  .app-nav,
+  .app-nav .nav-links a,
+  .app-nav .nav-links a.active,
+  .app-nav .nav-user,
+  .app-nav .nav-user strong,
+  .app-nav .btn-logout,
+  .app-nav .nav-toggle {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    color: #fff !important;
+  }
+  /* The logo reads as a wordmark, not a nav link — it needs its own
+     larger, bolder size rather than matching the regular link size the
+     rule above sets for everything else. */
+  .app-nav .nav-logo {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif !important;
+    font-size: 24px !important;
+    font-weight: 800 !important;
+    color: #fff !important;
+  }
+  .app-nav .nav-logo .nav-beta {
+    font-style: normal; font-size: 9px !important; font-weight: 800 !important; letter-spacing: .08em;
+    color: var(--school-primary,#002855) !important; background: var(--school-accent,#FF8200); border-radius: 999px; padding: 2px 6px;
+    margin-left: 6px; vertical-align: 5px;
+  }
+  .app-nav .nav-logo span {
+    color: var(--school-accent,#FF8200) !important;
+  }
+  /* .nav-right intentionally has no override here — nav.css's own rule
+     (display:flex on desktop, display:none on mobile until the
+     hamburger menu opens) governs visibility; an !important override
+     here would force it always-visible, so the greeting/logout controls
+     would never actually hide on phone screens the way nav.css intends,
+     and could overlay or push other content. */
+  .app-nav .nav-user {
+    white-space: nowrap;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .app-nav .nav-report { background: none; border: 0; cursor: pointer; font: inherit; color: #fff; text-decoration: underline; padding: 6px 8px; white-space: nowrap; }
+  .report-dialog { margin: auto; width: min(440px, 92vw); border: 0; border-top: 5px solid var(--school-accent,#FF8200); border-radius: 14px; padding: 20px; }
+  .report-dialog::backdrop { background: rgba(0,0,0,.55); }
+  .report-dialog h2 { margin: 0 0 8px; color: var(--school-primary,#002855); font-size: 20px; }
+  .report-dialog textarea { box-sizing: border-box; width: 100%; margin: 10px 0; padding: 10px; font: inherit; border: 1px solid #c8ccd8; border-radius: 8px; }
+  .report-dialog .report-actions { display: flex; gap: 8px; justify-content: flex-end; }
+  .report-dialog button { font: inherit; font-weight: 700; padding: 8px 16px; border-radius: 8px; cursor: pointer; border: 2px solid var(--school-primary,#002855); background: #fff; color: var(--school-primary,#002855); }
+  .report-dialog #report-send { background: var(--school-primary,#002855); color: #fff; }
+</style>
+<nav class="app-nav" id="app-nav">
+  <a href="/dashboard" class="nav-logo">WINK<span>.</span></a>
+  <div class="nav-divider"></div>
+  <button class="nav-toggle" onclick="toggleNav()" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="app-nav">☰</button>
+  <div class="nav-links">
+    <a href="/dashboard" class="{{ 'active' if active == 'dashboard' else '' }}">Dashboard</a>
+    <a href="/documents" class="{{ 'active' if active == 'documents' else '' }}">My Documents</a>
+    <a href="/calendar-page" class="{{ 'active' if active == 'calendar' else '' }}">Calendar</a>
+    <a href="/chat-page" class="{{ 'active' if active == 'chat' else '' }}">Ask WINK</a>
+    <a href="/practice-page" class="{{ 'active' if active == 'practice' else '' }}">Practice</a>
+    <a href="/grades-page" class="{{ 'active' if active == 'grades' else '' }}">Grades</a>
+    <a href="/progress-page" class="{{ 'active' if active == 'progress' else '' }}">My Progress</a>
+    <a href="/manual" class="{{ 'active' if active == 'manual' else '' }}">Help</a>
+    <button type="button" class="nav-report" id="report-open">Report a Problem</button>
+    {% if is_admin %}
+    <a href="/admin-page" class="{{ 'active' if active in ['admin','analytics','quality','health'] else '' }}">Admin</a>
+    {% endif %}
+  </div>
+  <div class="nav-right">
+    <div class="nav-user"><span>Hello,</span><strong>{{ s.first_name }}</strong></div>
+    <a href="#" onclick="winkLogout(event)" class="btn-logout">Log out</a>
+  </div>
+</nav>
+
+<dialog class="report-dialog" id="report-dialog" aria-labelledby="report-title">
+  <h2 id="report-title">Report a Problem</h2>
+  <label for="report-text">What happened?</label>
+  <textarea id="report-text" rows="5" maxlength="4000"></textarea>
+  <p id="report-status" role="status"></p>
+  {% if is_admin %}<p><a href="/problem-reports">View all reports</a></p>{% endif %}
+  <div class="report-actions">
+    <button type="button" id="report-close">Close</button>
+    <button type="button" id="report-send">Send</button>
+  </div>
+</dialog>
+
+<script src="{{ static_url('js/activity.js') }}" data-csrf="{{ csrf_token() }}"></script>
+<script nonce="{{ csp_nonce() }}">
+
+  (function() {
+    const dialog = document.getElementById('report-dialog');
+    const box = document.getElementById('report-text');
+    const status = document.getElementById('report-status');
+    const send = document.getElementById('report-send');
+    let context = '';
+    window.winkReport = function(extra) {
+      context = extra || '';
+      status.textContent = '';
+      send.disabled = false;
+      dialog.showModal();
+      box.focus();
+    };
+    document.getElementById('report-open').addEventListener('click', () => window.winkReport());
+    document.getElementById('report-close').addEventListener('click', () => dialog.close());
+    send.addEventListener('click', async function() {
+      if (!box.value.trim()) { status.textContent = 'Please describe the problem.'; return; }
+      send.disabled = true;
+      try {
+        const resp = await fetch('/report-problem', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': {{ csrf_token()|tojson }} },
+          body: JSON.stringify({ message: box.value, context: context, page: location.pathname }),
+        });
+        if (!resp.ok) throw new Error();
+        box.value = '';
+        status.textContent = 'Thank you. Your report was sent.';
+      } catch (e) {
+        send.disabled = false;
+        status.textContent = 'That did not send. Please email {{ support_email }}.';
+      }
+    });
+  })();
+
+  function winkLogout(e) {
+    if (e) e.preventDefault();
+    fetch('/logout', { method: 'POST' }).finally(() => { window.location.href = '/'; });
+  }
+
+  function toggleNav() {
+    const nav = document.getElementById('app-nav');
+    const btn = document.querySelector('.nav-toggle');
+    const open = nav.classList.toggle('nav-open');
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+</script>

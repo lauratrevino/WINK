@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Schools and Crisis Lines | WINK</title>
+<link rel="stylesheet" href="{{ static_url('css/nav.css') }}">
+<style nonce="{{ csp_nonce() }}">
+  body { font-family: -apple-system, 'Segoe UI', Arial, sans-serif; background: #f4f6fb; color: #2d3548; margin: 0; }
+  main { max-width: 640px; margin: 0 auto; padding: 32px 24px; }
+  section { background: #fff; border: 1px solid #dde3f0; border-radius: 12px; padding: 18px 22px; margin-bottom: 12px; }
+  h2 { margin: 0 0 8px; font-size: 17px; }
+  p { margin: 0 0 8px; }
+  button { font-size: 14px; padding: 7px 12px; }
+</style>
+</head>
+<body>
+{% include "_nav.html" %}
+<main>
+  <h1>Schools and Crisis Lines</h1>
+  <p>Schools with registered students, largest first. Open the source page to check a number. Students always see 988 and 911.</p>
+  {% for school in schools %}
+  <section>
+    <h2>{{ school.school }}</h2>
+    <p>Students: {{ school.students }}</p>
+    {% if school.crisis_phone %}
+    <p>{{ school.crisis_name }}: <strong>{{ school.crisis_phone }}</strong><br>
+      <a href="{{ school.crisis_source }}" target="_blank" rel="noopener noreferrer">Source page</a></p>
+    {% else %}
+    <p>No school crisis number. Students see 988 and 911.</p>
+    {% endif %}
+    <p><a href="{{ school.map_url }}" target="_blank" rel="noopener noreferrer">Campus map</a></p>
+    {% if school.crisis_phone %}
+    <form method="POST" action="/admin-schools">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="school" value="{{ school.school }}">
+      <button type="submit">Remove this number</button>
+    </form>
+    {% endif %}
+  </section>
+  {% else %}
+  <p>No students have registered yet.</p>
+  {% endfor %}
+</main>
+</body>
+</html>

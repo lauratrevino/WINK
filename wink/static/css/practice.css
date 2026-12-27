@@ -1,0 +1,99 @@
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      background: #f4f6fb; color: #444455; min-height: 100vh;
+    }
+
+    .page-shell { max-width: 1100px; margin: 0 auto; padding: 32px 24px 64px; }
+    .page-header { margin-bottom: 24px; }
+    .page-header h1 { font-size: 24px; font-weight: 800; color: var(--school-primary,#002855); }
+    .page-header p { font-size: 14px; color: #55627d; margin-top: 4px; }
+
+    .card {
+      background: #fff; border-radius: 12px; border: 1px solid #dde3f0;
+      box-shadow: 0 1px 4px rgba(var(--school-primary-rgb,0,40,85),0.06); padding: 24px; margin-bottom: 24px;
+    }
+    .card h2 { font-size: 17px; font-weight: 800; color: var(--school-primary,#002855); margin-bottom: 4px; }
+    .card .card-sub { font-size: 13px; color: #55627d; margin-bottom: 18px; }
+
+    .form-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 14px; }
+    .form-group { flex: 1; min-width: 160px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 700; color: var(--school-primary,#002855); margin-bottom: 5px; }
+    .form-group input, .form-group select {
+      width: 100%; padding: 10px 12px; border: 1.5px solid #dde3f0; border-radius: 8px;
+      font-size: 14px; color: #333; background: #f8f9ff; outline: none;
+    }
+    .form-group input:focus, .form-group select:focus { border-color: var(--school-accent,#FF8200); background: #fff; }
+    .form-hint { font-size: 12px; color: #636e7e; margin-top: 4px; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700;
+      padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; transition: all 0.18s;
+    }
+    .btn-primary { background: var(--school-accent,#FF8200); color: #fff; }
+    .btn-primary:hover { background: var(--school-accent,#e57200); }
+    .btn-primary:disabled { background: #f0b877; cursor: not-allowed; }
+    .btn-ghost { background: transparent; color: var(--school-primary,#002855); border: 1.5px solid var(--school-primary,#002855); }
+    .btn-ghost:hover { background: var(--school-primary,#002855); color: #fff; }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+    .btn-correct { background: #16a34a; color: #fff; }
+    .btn-correct:hover { background: #12833c; }
+    .btn-incorrect { background: #dc2626; color: #fff; }
+    .btn-incorrect:hover { background: #b91c1c; }
+
+    .alert { padding: 12px 16px; border-radius: 8px; font-size: 13px; margin-bottom: 14px; }
+    .alert-danger { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+    .alert-info { background: #eef4ff; border: 1px solid #cfe0ff; color: var(--school-primary,#002855); }
+
+    .question-card {
+      border: 1px solid #dde3f0; border-radius: 10px; padding: 16px; margin-bottom: 12px;
+    }
+    .question-card .q-text { font-size: 14px; font-weight: 700; color: var(--school-primary,#002855); margin-bottom: 8px; }
+    .question-card .q-answer {
+      display: none; font-size: 13px; color: #444; background: #f8f9ff;
+      border-radius: 8px; padding: 10px 12px; margin: 10px 0;
+    }
+    .question-card .q-answer.shown { display: block; }
+    .question-card .q-explanation { font-size: 12px; color: #55627d; margin-top: 6px; }
+    .question-card .q-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .question-card.graded { opacity: 0.65; }
+    .badge-graded {
+      display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 9px;
+      border-radius: 999px; margin-left: 8px;
+    }
+    .badge-correct { background: #f0fdf4; color: #166534; }
+    .badge-incorrect { background: #fef2f2; color: #dc2626; }
+
+    .empty-state { text-align: center; padding: 32px 16px; color: #55627d; font-size: 13px; }
+    .loading-spinner { text-align: center; padding: 24px; color: #55627d; font-size: 13px; }
+
+    .attach-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .attach-row input[type="file"] { font-size: 13px; }
+    .attach-status { font-size: 12px; color: #55627d; }
+
+    @media (max-width: 640px) {
+      .page-shell { padding: 18px 14px 48px; }
+      .page-header h1 { font-size: 20px; }
+      .card { padding: 16px 14px; }
+
+      /* Course / Type / How-many were a strict row that squeezed each
+         field down to an unreadable width on a phone — stack them and
+         let each take the full card width instead. */
+      .form-row { flex-direction: column; align-items: stretch; gap: 12px; }
+      .form-group { min-width: 0; }
+      /* #count-group has an inline max-width:120px (set by the template
+         for the desktop 3-up row) — override it here so it goes full
+         width once the row stacks, instead of leaving a cramped little
+         number box on its own line. */
+      #count-group { max-width: none !important; }
+      .form-group input, .form-group select {
+        /* 16px avoids iOS Safari's zoom-on-focus (anything under 16px
+           triggers it) — same fix used on grades.html and chat.html. */
+        font-size: 16px; padding: 11px 12px;
+      }
+
+      #generate-btn { width: 100%; justify-content: center; }
+      .attach-row { flex-direction: column; align-items: stretch; gap: 8px; }
+      .attach-row label.btn { width: 100%; justify-content: center; text-align: center; }
+    }

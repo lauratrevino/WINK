@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="{{ static_url('images/favicon.ico') }}" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ static_url('images/favicon-32.png') }}">
+  <link rel="icon" type="image/png" sizes="16x16" href="{{ static_url('images/favicon-16.png') }}">
+  <link rel="apple-touch-icon" href="{{ static_url('images/favicon-180.png') }}">
+  <title>Calendar — WINK</title>
+  <link rel="stylesheet" href="{{ static_url('css/nav.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/calendar.css') }}">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <style nonce="{{ csp_nonce() }}">
+    .cal-instructions { margin: 4px 0 0; color: #55627d; font-size: 14px; font-weight: bold; text-align: center; }
+    .day-item-actions button[data-action="restore-original"] { color: var(--school-primary,#002855); }
+  </style>
+</head>
+<body>
+
+  {% include "_nav.html" %}
+  <script src="{{ static_url('js/scroll-reset.js') }}"></script>
+
+  <div class="page-shell">
+    <div class="cal-header">
+      <h1>📅 Master Calendar</h1>
+      <p class="cal-instructions">Click on an item for more detail.<br>Check item when completed.</p>
+      <div class="cal-nav">
+        <button class="cal-nav-btn" onclick="changeMonth(-1)" aria-label="Previous month">‹</button>
+        <div class="cal-month-label" id="month-label"></div>
+        <button class="cal-nav-btn" onclick="changeMonth(1)" aria-label="Next month">›</button>
+        <button class="cal-today-btn" onclick="goToday()">Today</button>
+      </div>
+    </div>
+
+    <div class="legend" id="legend"></div>
+    <p class="cal-legend-hint" id="legend-hint" style="display:none;">Click on class name to see the assignments for that class only.</p>
+
+    <div class="cal-add-row">
+      <button class="cal-add-btn" onclick="openAddItemModal()">
+        <span class="cal-add-icon">＋</span> Add Item
+      </button>
+      <button class="cal-add-btn" id="semester-view-btn" onclick="openSemesterView()">
+        <span class="cal-add-icon">📖</span> Semester View
+      </button>
+    </div>
+
+    <div class="cal-grid">
+      <div class="cal-weekdays">
+        <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+      </div>
+      <div class="cal-days" id="cal-days"></div>
+    </div>
+
+    <div class="empty-state" id="empty-state" style="display:none;">
+      <span class="empty-icon">📭</span>
+      <h3>No deadlines found yet</h3>
+      <p>Upload a syllabus with a schedule of due dates on the <a href="/documents" style="color:var(--school-accent,#FF8200);font-weight:600;">Documents</a> page, and WINK will plot them here automatically.</p>
+    </div>
+  </div>
+
+  <div class="day-panel" id="day-panel" onclick="if(event.target===this) closeDayPanel()">
+    <div class="day-panel-card" role="dialog" aria-modal="true" aria-labelledby="day-panel-title">
+      <div class="day-panel-header">
+        <h2 id="day-panel-title">—</h2>
+        <button class="day-panel-close" onclick="closeDayPanel()" aria-label="Close">✕</button>
+      </div>
+      <div id="day-panel-body"></div>
+    </div>
+  </div>
+
+  <div class="wink-modal-overlay" id="semester-view-modal" onclick="if(event.target===this) closeSemesterView()">
+    <div class="wink-modal-card semester-view-card" role="dialog" aria-modal="true" aria-labelledby="semester-view-title">
+      <div class="day-panel-header">
+        <h2 id="semester-view-title">Semester View</h2>
+        <button class="day-panel-close" onclick="closeSemesterView()" aria-label="Close">✕</button>
+      </div>
+      <div id="semester-view-body"></div>
+    </div>
+  </div>
+
+  <div class="wink-modal-overlay" id="add-item-modal" onclick="if(event.target===this) closeAddItemModal()">
+    <div class="wink-modal-card" role="dialog" aria-modal="true" aria-labelledby="add-item-title">
+      <div class="day-panel-header">
+        <h2 id="add-item-title">Add Calendar Item</h2>
+        <button class="day-panel-close" onclick="closeAddItemModal()" aria-label="Close">✕</button>
+      </div>
+      <form id="add-item-form">
+        <div class="ai-form-group">
+          <label for="ai-title">Title</label>
+          <input type="text" id="ai-title" required maxlength="200" placeholder="e.g. Doctor's Appointment">
+        </div>
+        <div class="ai-form-group">
+          <label for="ai-category">Category</label>
+          <select id="ai-category" required>
+            <option value="">Select…</option>
+            {% for c in personal_item_categories %}
+              <option value="{{ c }}">{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="ai-form-group">
+          <label for="ai-date">Date</label>
+          <input type="date" id="ai-date" required>
+        </div>
+        <div class="ai-form-group">
+          <label for="ai-color">Color</label>
+          <div class="ai-color-row">
+            <span class="ai-color-swatch" id="ai-color-swatch"></span>
+            <select id="ai-color" onchange="updateColorSwatch()">
+              {% for c in personal_item_colors %}
+                <option value="{{ c.hex }}">{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="ai-form-group ai-checkbox-row">
+          <label><input type="checkbox" id="ai-recurring" onchange="toggleRecurrenceFields(this.checked)"> Recurring</label>
+        </div>
+        <div id="ai-recurrence-fields" style="display:none;">
+          <div class="ai-form-group">
+            <label for="ai-frequency">Repeats</label>
+            <select id="ai-frequency">
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </div>
+          <div class="ai-form-group">
+            <label for="ai-until">Until</label>
+            <input type="date" id="ai-until">
+          </div>
+        </div>
+        <div id="add-item-error" class="ai-error" style="display:none;"></div>
+        <button type="submit" class="cal-today-btn ai-submit-btn">Add to Calendar</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="{{ static_url('js/csrf-fetch.js') }}"></script>
+  <script src="{{ static_url('js/course-colors.js') }}"></script>
+  <script src="{{ static_url('js/wink-ui.js') }}"></script>
+    <script nonce="{{ csp_nonce() }}">
+      window.WINK_CALENDAR_DATA = {
+  courseColors: {{ course_colors | tojson }},
+  personalItemCategories: {{ personal_item_categories | tojson }},
+  personalItemColors: {{ personal_item_colors | tojson }}
+      };
+    </script>
+    <script src="{{ static_url('js/calendar.js') }}"></script>
+
+
+</body>
+</html>

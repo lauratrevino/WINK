@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="{{ static_url('images/favicon.ico') }}" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ static_url('images/favicon-32.png') }}">
+  <link rel="icon" type="image/png" sizes="16x16" href="{{ static_url('images/favicon-16.png') }}">
+  <link rel="apple-touch-icon" href="{{ static_url('images/favicon-180.png') }}">
+  <title>Dashboard — WINK</title>
+  <link rel="stylesheet" href="{{ static_url('css/nav.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/dashboard.css') }}">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <style nonce="{{ csp_nonce() }}">
+    .encouragement-card {
+      display: flex; align-items: flex-start; gap: 14px;
+      background: linear-gradient(135deg, #fff7ed 0%, #fff 60%);
+      border: 1px solid var(--school-accent,#FF8200); margin-bottom: 20px; padding: 16px 20px;
+    }
+    .encouragement-icon { font-size: 28px; line-height: 1; flex-shrink: 0; }
+    .encouragement-text { font-size: 14.5px; color: var(--school-primary,#002855); font-weight: 600; line-height: 1.5; font-style: italic; }
+    .encouragement-source { font-size: 12px; color: #55627d; margin-top: 6px; }
+    .campus-help { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: center; margin-bottom: 20px; padding: 14px 20px; font-size: 14px; }
+    .campus-help strong { color: var(--school-primary,#002855); }
+    .campus-help a { color: var(--school-primary,#002855); font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  {% include "_nav.html" %}
+  <script src="{{ static_url('js/scroll-reset.js') }}"></script>
+
+  <div class="page-shell">
+
+    <div class="welcome-banner">
+      <div class="welcome-text">
+        <h1>Good to see you, <span>{{ s.first_name }}</span>! Ready to get things done?!</h1>
+      </div>
+      <div class="welcome-chips">
+        <span class="welcome-chip">{{ s.classification }}</span>
+        <span class="welcome-chip">{{ s.major }}</span>
+      </div>
+    </div>
+
+    {% if encouragement %}
+    <div class="card encouragement-card">
+      <div class="encouragement-icon">✨</div>
+      <div class="encouragement-body">
+        <div class="encouragement-text">“{{ encouragement.text }}”</div>
+        <div class="encouragement-source">{{ encouragement.source }}</div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card campus-help">
+      <strong>Campus Help</strong>
+      <span>Crisis line: call or text <a href="tel:988">988</a></span>
+      {% if campus_help.crisis_phone %}
+      <span>{{ campus_help.crisis_name }}: <a href="tel:{{ campus_help.crisis_phone }}">{{ campus_help.crisis_phone }}</a></span>
+      {% endif %}
+      <span>Emergency: <a href="tel:911">911</a></span>
+      {% if campus_help.map_url %}
+      <a href="{{ campus_help.map_url }}" target="_blank" rel="noopener noreferrer">Campus map</a>
+      {% endif %}
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card{{ ' stat-warn' if docs|length >= max_docs else '' }}">
+        <div class="stat-value">{{ docs|length }}/{{ max_docs }}</div>
+        <div class="stat-label">Documents Uploaded</div>
+      </div>
+      <div class="stat-card navy-top">
+        <div class="stat-value">{{ docs|map(attribute='course')|unique|list|length }}</div>
+        <div class="stat-label">Courses Covered</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ questions_this_month }}</div>
+        <div class="stat-label">Questions This Month</div>
+      </div>
+      <div class="stat-card navy-top">
+        <div class="stat-value">{{ upcoming_deadlines|length }}</div>
+        <div class="stat-label">Due In 7 Days</div>
+      </div>
+    </div>
+
+    <div class="dash-grid">
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📅 What's Due This Week</div>
+          <div style="display:flex;align-items:center;gap:14px;">
+            <button onclick="rebuildDeadlines(this)" style="font-size:12px;font-weight:600;color:var(--school-accent,#FF8200);background:none;border:none;cursor:pointer;">🔄 Rebuild from documents</button>
+            <a href="/calendar-page" style="font-size:13px;color:var(--school-accent,#FF8200);text-decoration:none;font-weight:600;white-space:nowrap;">View Calendar →</a>
+          </div>
+        </div>
+        <div class="card-body">
+          {% if upcoming_deadlines %}
+            <div class="deadline-list" id="due-week-list">
+              {% for d in upcoming_deadlines %}
+              <a href="/calendar-page?date={{ d.due_date }}" class="deadline-item{{ ' completed' if d.completed else '' }}" data-course-color="{{ course_colors.get(d.course, '#636e7e') }}" style="text-decoration:none;color:inherit;">
+                <div class="deadline-date">{{ d.due_date[5:10] }}</div>
+                <div>
+                  <div class="deadline-name">{{ '✓ ' if d.completed else '' }}{{ d.title }}</div>
+                  <div class="deadline-meta">{{ d.course }}</div>
+                </div>
+              </a>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="deadline-empty">
+              <div style="font-size:32px;margin-bottom:8px;">✅</div>
+              Nothing due this week!
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <a href="/progress" class="progress-summary-card" style="margin:0;">
+        <div class="progress-summary-top">
+          <span class="progress-summary-icon">📈</span>
+          <span class="progress-summary-kicker">MY PROGRESS</span>
+        </div>
+        <div class="progress-summary-title">
+          {% if progress.snapshot.active_days == 0 %}Start building your WINK habits
+          {% elif progress.habits.planning.trend == 'up' %}Your planning activity is growing
+          {% else %}See the habits you're building{% endif %}
+        </div>
+        <div class="progress-summary-tracking">
+          WINK tracks your documents uploaded, questions asked, deadlines completed, and practice streaks over time — so you can see your study habits build week by week.
+        </div>
+        <div class="progress-summary-meta">
+          {{ progress.snapshot.active_days }} active days
+          · {{ progress.snapshot.deadlines_completed }} completed
+          · {{ progress.snapshot.questions }} questions
+        </div>
+        <div class="progress-summary-motivation">✨ Every question and completed deadline adds up — keep the momentum going!</div>
+        <div class="progress-summary-link">View My Progress →</div>
+      </a>
+
+      <div class="card" id="conflict-card" style="display:none;grid-column:1 / -1;border-top:3px solid var(--school-accent,#FF8200);">
+        <div class="card-header">
+          <div class="card-title" style="font-size:17px;"><span style="font-size:3em;vertical-align:-9px;">⚠️</span> Busy Stretch Ahead!!</div>
+        </div>
+        <div class="card-body" id="conflict-body"></div>
+      </div>
+
+      <div class="card" style="grid-column:1 / -1;">
+        <div class="card-header">
+          <div class="card-title">🗓️ Study Plan — Next 4 Weeks</div>
+          <a href="/practice-page" style="font-size:13px;color:var(--school-accent,#FF8200);text-decoration:none;font-weight:600;white-space:nowrap;">Review practice questions →</a>
+        </div>
+        <div class="card-body" id="study-plan-body">
+          <div style="color:#55627d;font-size:13px;">Loading…</div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="card" style="margin-bottom:24px;">
+      <div class="card-header">
+        <div class="card-title">📄 Uploaded Documents</div>
+        <a href="/documents" style="font-size:13px;color:var(--school-accent,#FF8200);text-decoration:none;font-weight:600;">View all →</a>
+      </div>
+      <div class="card-body">
+        {% if docs %}
+          <div class="doc-list">
+            {% for doc in docs[:4] %}
+            <div class="doc-item" data-course-color="{{ course_colors.get(doc.course, '#636e7e') }}">
+              <div class="doc-icon">
+                <svg class="doc-icon-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M6 2a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6H6z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                  <path d="M14 2v6h6" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <div>
+                <div class="doc-name">{{ doc.orig_name[:40] }}{% if doc.orig_name|length > 40 %}…{% endif %}</div>
+                <div class="doc-meta">{{ doc.course }} · {{ (doc.size_bytes / 1024)|round(1) }} KB</div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="doc-empty">
+            <div style="font-size:32px;margin-bottom:8px;">📭</div>
+            No documents yet — <a href="/documents" style="color:var(--school-accent,#FF8200);font-weight:600;">upload your first one!</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card profile-card">
+      <div class="card-header">
+        <div class="card-title profile-card-title">
+          <span class="profile-avatar">{{ (s.first_name[0] if s.first_name else '') ~ (s.last_name[0] if s.last_name else '') }}</span>
+          Your Profile
+        </div>
+        <button id="profile-edit-btn" class="profile-edit-btn" onclick="toggleProfileEdit(true)">Edit</button>
+      </div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0;">
+          <div>
+            <div class="profile-row">
+              <div class="profile-label">Name</div>
+              <div class="profile-value" id="profile-view-name">{{ s.first_name }} {{ s.last_name }}</div>
+              <div class="profile-edit" style="display:none;gap:8px;">
+                <input type="text" id="profile-input-first" class="profile-input" value="{{ s.first_name }}" placeholder="First name" aria-label="First name">
+                <input type="text" id="profile-input-last" class="profile-input" value="{{ s.last_name }}" placeholder="Last name" aria-label="Last name">
+              </div>
+            </div>
+            <div class="profile-row">
+              <div class="profile-label">Email</div>
+              <div class="profile-value">
+                {{ s.email }}
+                <span id="email-verify-status">
+                {% if s.email_verified %}
+                  <span class="badge" style="background:#dcfce7;color:#166534;margin-left:8px;">✓ Verified</span>
+                {% else %}
+                  <span class="badge" style="background:#fef2f2;color:#b91c1c;margin-left:8px;">Not verified</span>
+                  <button onclick="resendVerification(this)" style="background:none;border:none;color:var(--school-accent,#FF8200);font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;margin-left:8px;padding:0;">Resend email</button>
+                {% endif %}
+                </span>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="profile-row">
+              <div class="profile-label">Classification</div>
+              <div class="profile-value" id="profile-view-classification"><span class="badge">{{ s.classification }}</span></div>
+              <div class="profile-edit" style="display:none;">
+                <select id="profile-input-classification" class="profile-input">
+                  {% for c in classifications %}
+                  <option value="{{ c }}" {{ 'selected' if c == s.classification else '' }}>{{ c }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+            <div class="profile-row">
+              <div class="profile-label">Major</div>
+              <div class="profile-value" id="profile-view-major">{{ s.major }}</div>
+              <div class="profile-edit" style="display:none;">
+                <select id="profile-input-major" class="profile-input">
+                  {% for m in majors %}
+                  <option value="{{ m }}" {{ 'selected' if m == s.major else '' }}>{{ m }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+            <div class="profile-row">
+              <div class="profile-label">University</div>
+              <div class="profile-value" id="profile-view-university">{{ s.university or 'Not set' }}</div>
+              <div class="profile-edit" style="display:none;">
+                <div class="uni-edit-row">
+                  <input type="text" placeholder="Search…" autocomplete="off"
+                         class="profile-input uni-search-input"
+                         oninput="filterUniversityOptions(this.value, 'profile-input-university')">
+                  <select id="profile-input-university" class="profile-input uni-select">
+                    <option value="">Select a university…</option>
+                    {% for u in universities[1:] %}<option value="{{ u }}">{{ u }}</option>{% endfor %}
+                </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="profile-edit-actions" style="display:none;margin-top:14px;gap:10px;">
+          <button onclick="saveProfileEdit()" class="btn-cta btn-orange" style="padding:8px 18px;font-size:13px;">Save</button>
+          <button onclick="toggleProfileEdit(false)" style="padding:8px 18px;font-size:13px;font-weight:600;color:#55627d;background:none;border:1px solid #dde3f0;border-radius:7px;cursor:pointer;">Cancel</button>
+        </div>
+        <div style="margin-top:20px;padding-top:16px;border-top:1px solid #f0f2f8;">
+          <button id="delete-account-btn" onclick="openDeleteAccountModal()" style="background:none;border:1px solid #fecaca;color:#b91c1c;font-size:12px;font-weight:600;padding:6px 12px;border-radius:7px;cursor:pointer;">Delete My Account</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="wink-modal-overlay" id="delete-account-modal" onclick="if(event.target===this) closeDeleteAccountModal()">
+      <div class="wink-modal-card" role="dialog" aria-modal="true">
+        <h2 style="font-size:17px;color:var(--school-primary,#002855);margin-bottom:10px;">Delete Your Account</h2>
+        <p style="font-size:13px;color:#444;line-height:1.6;margin-bottom:12px;">
+          This will immediately sign you out, block you from logging back in, and
+          replace your name and email with a non-identifying label — this part is
+          permanent and can't be undone. Your past questions, answers, and uploaded
+          materials are kept only in that de-identified form, as usage data, as
+          described in the
+          <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.
+        </p>
+        <input type="password" id="delete-account-password" placeholder="Enter your password to confirm" aria-label="Password to confirm account deletion"
+               style="width:100%;padding:9px 12px;border:1.5px solid #dde3f0;border-radius:8px;font-size:14px;margin-bottom:8px;">
+        <div id="delete-account-error" style="color:#b91c1c;font-size:12px;margin-bottom:10px;display:none;"></div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;">
+          <button onclick="closeDeleteAccountModal()" style="padding:9px 16px;border-radius:7px;font-size:13px;font-weight:600;background:#eef0f6;color:var(--school-primary,#002855);border:none;cursor:pointer;">Cancel</button>
+          <button id="delete-account-confirm-btn" onclick="confirmDeleteAccount()" style="padding:9px 16px;border-radius:7px;font-size:13px;font-weight:700;background:#b91c1c;color:#fff;border:none;cursor:pointer;">Delete My Account</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="{{ static_url('js/csrf-fetch.js') }}"></script>
+  <script src="{{ static_url('js/course-colors.js') }}"></script>
+  <script src="{{ static_url('js/wink-ui.js') }}"></script>
+    <script nonce="{{ csp_nonce() }}">
+      window.WINK_DASHBOARD_DATA = {
+  courseColors: {{ course_colors | tojson }}
+      };
+    </script>
+    <script src="{{ static_url('js/dashboard.js') }}"></script>
+
+</body>
+</html>
