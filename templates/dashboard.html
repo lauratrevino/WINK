@@ -12,6 +12,19 @@
     <link rel="stylesheet" href="{{ static_url('css/dashboard.css') }}">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <style nonce="{{ csp_nonce() }}">
+    .welcome-banner { justify-content: flex-start; gap: 16px; padding: 14px 20px; border-radius: 16px; margin-bottom: 16px; flex-wrap: wrap;
+      background: linear-gradient(100deg, var(--school-primary,#002855) 0%, var(--school-primary,#002855) 70%, var(--school-primary-dark,#001833) 100%);
+      border-left: 6px solid var(--school-accent,#FF8200); }
+    .welcome-avatar { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; object-position: center top; border: 3px solid var(--school-accent,#FF8200); background: #fff; flex: 0 0 auto; }
+    .welcome-banner .welcome-text { flex: 1 1 240px; }
+    .welcome-banner .welcome-text h1 { font-size: 20px; }
+    .welcome-banner .welcome-text h1 span { color: var(--school-accent,#FF8200); }
+    .welcome-text p { color: #dbe4f2; font-size: 13.5px; margin-top: 3px; }
+    .welcome-banner .welcome-actions { flex-direction: row; flex-wrap: wrap; gap: 8px; width: auto; }
+    .welcome-action { color: #fff; text-decoration: none; font-size: 14px; font-weight: 700; padding: 8px 14px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.55); white-space: nowrap; }
+    .welcome-action:hover { background: rgba(255,255,255,.14); }
+    .welcome-action.primary { background: var(--school-accent,#FF8200); border-color: var(--school-accent,#FF8200); }
+    @media (max-width: 560px) { .welcome-banner .welcome-text { flex: 0 0 auto; } }
     .encouragement-card {
       display: flex; align-items: flex-start; gap: 14px;
       background: linear-gradient(135deg, #fff7ed 0%, #fff 60%);
@@ -33,13 +46,16 @@
   <div class="page-shell">
 
     <div class="welcome-banner">
+      <img class="welcome-avatar" src="/art/avatar" alt="">
       <div class="welcome-text">
-        <h1>Good to see you, <span>{{ s.first_name }}</span>! Ready to get things done?!</h1>
+        <h1>Good to see you, <span>{{ s.first_name }}</span>!</h1>
+        <p>{{ s.classification }} &middot; {{ s.major }} &middot; Ready to get things done?</p>
       </div>
-      <div class="welcome-chips">
-        <span class="welcome-chip">{{ s.classification }}</span>
-        <span class="welcome-chip">{{ s.major }}</span>
-      </div>
+      <nav class="welcome-actions" aria-label="Quick actions">
+        <a href="/chat-page" class="welcome-action primary">💬 Ask WINK</a>
+        <a href="/documents" class="welcome-action">📄 Add a file</a>
+        <a href="/practice-page" class="welcome-action">🧠 Practice</a>
+      </nav>
     </div>
 
     {% if encouragement %}

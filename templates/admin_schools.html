@@ -19,6 +19,7 @@
 <main>
   <h1>Schools and Crisis Lines</h1>
   <p>Schools with registered students, largest first. Open the source page to check a number. Students always see 988 and 911.</p>
+  {% if bad_map %}<p role="alert"><strong>That link was not saved. It must start with https:// and have no spaces.</strong></p>{% endif %}
   {% for school in schools %}
   <section>
     <h2>{{ school.school }}</h2>
@@ -30,6 +31,13 @@
     <p>No school crisis number. Students see 988 and 911.</p>
     {% endif %}
     <p><a href="{{ school.map_url }}" target="_blank" rel="noopener noreferrer">Campus map</a></p>
+    <form method="POST" action="/admin-schools">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="school" value="{{ school.school }}">
+      <label>Interactive map link (paste to correct it)<br>
+        <input type="url" name="map_url" placeholder="https://..." maxlength="500" style="width:100%;box-sizing:border-box;padding:7px;margin:4px 0"></label>
+      <button type="submit">Save map link</button>
+    </form>
     {% if school.crisis_phone %}
     <form method="POST" action="/admin-schools">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

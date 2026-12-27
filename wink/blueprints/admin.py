@@ -14,7 +14,7 @@ from ..services.demo import purge_demo_data_before_today
 from ..services.insights import get_deadline_followthrough, get_export_rows, get_insights_extra
 from ..services.health import run_health_checks, overall_status
 from ..universities_list import UNIVERSITIES
-from ..services.school_profile import remove_crisis_number, schools_in_use
+from ..services.school_profile import remove_crisis_number, set_map, schools_in_use
 
 bp = Blueprint("admin", __name__)
 
@@ -307,9 +307,15 @@ def schools_page():
     """Lets an administrator check, and remove, each school's crisis number."""
     try:
         if request.method == "POST":
-            remove_crisis_number(request.form.get("school", ""))
+            school = request.form.get("school", "")
+            if "map_url" in request.form:
+                if not set_map(school, request.form["map_url"]):
+                    return redirect("/admin-schools?bad_map=1")
+            else:
+                remove_crisis_number(school)
             return redirect("/admin-schools")
-        return render_template("admin_schools.html", s=g.student, active="admin", schools=schools_in_use())
+        return render_template("admin_schools.html", s=g.student, active="admin", schools=schools_in_use(),
+                               bad_map=request.args.get("bad_map"))
     except Exception as e:
         log_error("admin.schools_page", e)
         return "<h2>Something went wrong</h2><p>Please try again.</p>", 500

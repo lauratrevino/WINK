@@ -591,6 +591,12 @@ def init_db():
         for column in ("crisis_name", "crisis_phone", "crisis_source", "map_url", "crisis_removed"):
             cur.execute(f"ALTER TABLE school_profiles ADD COLUMN IF NOT EXISTS {column} TEXT NOT NULL DEFAULT ''")
         cur.execute("ALTER TABLE school_profiles ADD COLUMN IF NOT EXISTS help_checked_at TIMESTAMP")
+        cur.execute("""SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema()
+                       AND table_name='school_profiles' AND column_name='map_pinned'""")
+        if not cur.fetchone():
+            cur.execute("ALTER TABLE school_profiles ADD COLUMN map_pinned BOOLEAN NOT NULL DEFAULT FALSE")
+            # Once: look every map up again, now that the interactive map is asked for.
+            cur.execute("UPDATE school_profiles SET help_checked_at=NULL")
 
         cur.execute("""CREATE TABLE IF NOT EXISTS lti_states (
             state TEXT PRIMARY KEY, nonce TEXT NOT NULL, issuer TEXT NOT NULL,

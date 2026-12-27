@@ -95,3 +95,21 @@ def test_chat_instructions_coach_on_graded_work():
     assert "ACADEMIC INTEGRITY" in text
     assert "COACH by default" in text
     assert "never refuse" not in text
+
+
+def test_admin_map_link_is_kept_over_later_lookups(app, monkeypatch):
+    pinned = "https://maps.sample.edu/interactive"
+    found = sp.clean_help(GOOD, "sample.edu", [PAGE, MAP])
+    monkeypatch.setattr(sp, "lookup_help", lambda name, domain: dict(found))
+    with app.app_context():
+        with db_cursor(commit=True) as cur:
+            cur.execute("DELETE FROM school_profiles WHERE university='pin college'")
+        assert not sp.set_map("Pin College", "javascript:alert(1)")
+        assert sp.set_map("Pin College", pinned)
+        sp._fetch_help("Pin College")
+        assert sp.get_help("Pin College")["map_url"] == pinned
+
+
+def test_a_map_file_is_not_accepted():
+    pdf = "https://www.sample.edu/campus-map.pdf"
+    assert sp.clean_help({**GOOD, "map_url": pdf}, "sample.edu", [PAGE, pdf])["map_url"] == ""
