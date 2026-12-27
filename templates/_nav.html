@@ -59,15 +59,22 @@
   /* Wider screens have room: larger items, spread across the bar. */
   @media (min-width: 1101px) {
     .app-nav { padding: 0 24px; }
-    .app-nav .nav-links { flex: 1; justify-content: space-evenly; max-width: 1240px; }
+    .app-nav .nav-links { flex: 1; justify-content: space-evenly; }
+    .app-nav .nav-right { margin-left: 16px; }
+    .app-nav .nav-links a { padding: 6px 6px; }
+    .app-nav .nav-divider { margin: 0 6px; }
     .app-nav .nav-links a, .app-nav .nav-links a.active, .app-nav .nav-report, .app-nav .nav-user, .app-nav .nav-user strong, .app-nav .btn-logout { font-size: 15.5px !important; }
     .app-nav .nav-report { max-width: 96px; }
   }
   @media (min-width: 1280px) {
-    .app-nav .nav-links a, .app-nav .nav-links a.active, .app-nav .nav-report, .app-nav .nav-user, .app-nav .nav-user strong, .app-nav .btn-logout { font-size: 17px !important; }
-    .app-nav .nav-links a { padding: 8px 10px; }
-    .app-nav .nav-logo { font-size: 28px !important; }
-    .app-nav .nav-report { max-width: 106px; }
+    .app-nav { padding: 0 16px; }
+    .app-nav .nav-divider { display: none; }
+    .app-nav .nav-links a, .app-nav .nav-links a.active, .app-nav .nav-report { font-size: 16px !important; }
+    .app-nav .nav-links { margin-left: 18px; }
+    .app-nav .nav-links a { padding: 8px 6px; }
+    .app-nav .nav-user, .app-nav .nav-user strong, .app-nav .btn-logout { font-size: 14px !important; }
+    .app-nav .nav-logo { font-size: 27px !important; }
+    .app-nav .nav-report { max-width: 100px; padding: 4px; }
   }
   @media (min-width: 861px) and (max-width: 1100px) {
     .app-nav { padding: 0 10px; }

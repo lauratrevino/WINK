@@ -29,6 +29,9 @@ HELP_RECHECK_MISSING = timedelta(days=7)
 MAP_HOSTS = ("map.concept3d.com",)
 # A picture or download of a map cannot be searched.
 MAP_FILES = (".pdf", ".jpg", ".jpeg", ".png", ".gif")
+# Interactive, searchable campus maps checked by hand. A link an administrator
+# saves still wins.
+KNOWN_MAPS = {"florida state university": "https://map.concept3d.com/?id=1235"}
 NO_LOOKUP = {"", "other", "demo state university"}
 
 
@@ -242,6 +245,8 @@ def get_help(name):
             log_error("services.school_profile.get_help", e)
     if row:
         out.update({k: row[k] for k in ("crisis_name", "crisis_phone", "crisis_source", "map_url")})
+    if name.lower() in KNOWN_MAPS and not (row and row["map_pinned"]):
+        out["map_url"] = KNOWN_MAPS[name.lower()]
     if not out["map_url"]:
         where = " ".join(row[k] for k in ("city", "state")) if row else ""
         query = " ".join(f"{name} campus map {where}".split())

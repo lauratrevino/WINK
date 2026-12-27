@@ -17,7 +17,7 @@ def build_chat_instructions(s, today, university_display, temp_doc_ctx, cached_r
             f"up a clear, specific number you're confident in, 988 alone is still a complete, correct "
             f"answer; don't guess one from memory. "
         )
-    map_line = (f"When a student asks for the campus map, link it as [Campus map]({place['map_url']}). "
+    map_line = (f"When a student asks for the campus map, link it as [Campus map]({place['map_url']}), not any other map page. "
                 if place.get("map_url") else "")
     where = ", ".join(v for v in (place.get("city"), place.get("state")) if v)
     boundary = (

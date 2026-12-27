@@ -113,3 +113,10 @@ def test_admin_map_link_is_kept_over_later_lookups(app, monkeypatch):
 def test_a_map_file_is_not_accepted():
     pdf = "https://www.sample.edu/campus-map.pdf"
     assert sp.clean_help({**GOOD, "map_url": pdf}, "sample.edu", [PAGE, pdf])["map_url"] == ""
+
+
+def test_florida_state_gets_its_interactive_map(app):
+    with app.app_context():
+        with db_cursor(commit=True) as cur:
+            cur.execute("DELETE FROM school_profiles WHERE university='florida state university'")
+        assert sp.get_help("Florida State University")["map_url"] == "https://map.concept3d.com/?id=1235"
