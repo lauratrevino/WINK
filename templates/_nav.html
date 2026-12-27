@@ -50,44 +50,40 @@
     text-align: center;
   }
   .app-nav .nav-report { background: none; border: 0; cursor: pointer; font: inherit; color: #fff; text-decoration: underline; padding: 4px 6px; max-width: 84px; line-height: 1.2; text-align: center; flex-shrink: 0; }
-  /* Keep every item on one line of the bar, on narrower laptop screens too. */
-  .app-nav { padding: 0 16px; }
-  .app-nav .nav-divider { margin: 0 10px; }
-  .app-nav .nav-links { gap: 2px; }
-  .app-nav .nav-links a { padding: 6px 9px; white-space: nowrap; }
-  .app-nav .nav-right { gap: 8px; }
-  /* Wider screens have room: larger items, spread across the bar. */
-  @media (min-width: 1101px) {
-    .app-nav { padding: 0 24px; }
-    .app-nav .nav-links { flex: 1; justify-content: space-evenly; }
-    .app-nav .nav-right { margin-left: 16px; }
-    .app-nav .nav-links a { padding: 6px 6px; }
-    .app-nav .nav-divider { margin: 0 6px; }
-    .app-nav .nav-links a, .app-nav .nav-links a.active, .app-nav .nav-report, .app-nav .nav-user, .app-nav .nav-user strong, .app-nav .btn-logout { font-size: 15.5px !important; }
-    .app-nav .nav-report { max-width: 96px; }
+  /* Desktop: a clear gap after the logo, bold items spread across the whole bar. */
+  @media (min-width: 861px) {
+    .app-nav { padding: 0 14px; }
+    .app-nav .nav-divider { display: none; }
+    .app-nav .nav-logo { margin-right: 34px; }
+    .app-nav .nav-links { flex: 1; justify-content: space-between; gap: 6px; }
+    .app-nav .nav-links a { padding: 7px 4px; white-space: nowrap; }
+    .app-nav .nav-links a, .app-nav .nav-links a.active, .app-nav .nav-report { font-size: 14.5px !important; font-weight: 800 !important; }
+    .app-nav .nav-report { max-width: 90px; padding: 4px 2px; }
+    .app-nav .nav-right { margin-left: 30px; gap: 8px; }
+    .app-nav .btn-logout { white-space: nowrap; padding: 5px 9px; }
   }
+  /* The greeting is already on the dashboard; narrower windows use the room for the menu. */
+  @media (min-width: 861px) and (max-width: 1279px) {
+    .app-nav .nav-user { display: none; }
+  }
+  @media (min-width: 861px) and (max-width: 1039px) {
+    .app-nav { padding: 0 8px; }
+    .app-nav .nav-logo { font-size: 20px !important; margin-right: 18px; }
+    .app-nav .nav-links { gap: 2px; }
+    .app-nav .nav-links a { padding: 6px 2px; }
+    .app-nav .nav-links a.active { padding: 6px 4px; }
+    .app-nav .nav-links a, .app-nav .nav-links a.active, .app-nav .nav-report { font-size: 12.5px !important; }
+    .app-nav .nav-report { max-width: 72px; }
+    .app-nav .nav-right { margin-left: 10px; }
+    .app-nav .btn-logout { font-size: 12.5px !important; padding: 5px 6px; }
+  }
+  @media (min-width: 861px) { .app-nav .nav-links a.active { padding-left: 9px; padding-right: 9px; } }
+  @media (min-width: 861px) and (max-width: 1039px) { .app-nav .nav-links a.active { padding-left: 4px; padding-right: 4px; } }
   @media (min-width: 1280px) {
-    .app-nav { padding: 0 16px; }
-    .app-nav .nav-divider { display: none; }
     .app-nav .nav-links a, .app-nav .nav-links a.active, .app-nav .nav-report { font-size: 16px !important; }
-    .app-nav .nav-links { margin-left: 18px; }
-    .app-nav .nav-links a { padding: 8px 6px; }
+    .app-nav .nav-logo { font-size: 27px !important; margin-right: 40px; }
     .app-nav .nav-user, .app-nav .nav-user strong, .app-nav .btn-logout { font-size: 14px !important; }
-    .app-nav .nav-logo { font-size: 27px !important; }
-    .app-nav .nav-report { max-width: 100px; padding: 4px; }
-  }
-  @media (min-width: 861px) and (max-width: 1100px) {
-    .app-nav { padding: 0 10px; }
-    .app-nav .nav-divider { display: none; }
-    .app-nav .nav-logo { font-size: 20px !important; margin-right: 6px; }
-    .app-nav .nav-links { gap: 0; }
-    .app-nav .nav-links a, .app-nav .nav-report, .app-nav .nav-user, .app-nav .nav-user strong, .app-nav .btn-logout { font-size: 12px !important; }
-    .app-nav .nav-links a { padding: 6px 5px; }
-    .app-nav .nav-report { max-width: 72px; padding: 4px 3px; }
-    .app-nav .btn-logout { padding: 5px 6px; white-space: nowrap; }
-  }
-  @media (min-width: 861px) and (max-width: 1000px) {
-    .app-nav .nav-user { display: none; }  /* no room for the greeting here */
+    .app-nav .nav-report { max-width: 100px; }
   }
   @media (max-width: 860px) {
     .app-nav .nav-report { max-width: none; text-align: left; padding: 10px 12px; }

@@ -430,6 +430,23 @@ function schoolVar(name, fallback) {
       return _mermaidLoadPromise;
     }
 
+    // Keeps a diagram at its natural size or smaller, so the whole chart can be
+    // seen at once. The page's security rules drop the size mermaid writes into
+    // the picture, which let a small chart stretch across the whole window.
+    function fitDiagram(el) {
+      const svg = el.querySelector('svg');
+      if (!svg || svg.getAttribute('aria-roledescription') === 'gantt') return;
+      const box = svg.viewBox && svg.viewBox.baseVal;
+      if (!box || !box.width || !box.height) return;
+      // Tall charts shrink to fit, but never so far that the words are unreadable.
+      const scale = Math.max(0.6, Math.min(0.85, 400 / box.height));
+      svg.style.width = Math.round(box.width * scale) + 'px';
+      svg.style.height = 'auto';
+      svg.style.maxWidth = '100%';
+      svg.style.display = 'block';
+      svg.style.margin = '0 auto';
+    }
+
     async function resolveDiagramMarkers(container) {
       const pending = container.querySelectorAll('.wink-diagram-pending');
       if (pending.length === 0) return;
@@ -511,6 +528,7 @@ function schoolVar(name, fallback) {
           el.innerHTML = svg;
           el.classList.remove('wink-diagram-pending');
           el.classList.add('wink-diagram');
+          fitDiagram(el);
         } catch (e) {
           el.innerHTML = '<span class="wink-photo-missing">📊 Couldn\'t render that diagram.</span>';
           el.classList.remove('wink-diagram-pending');
