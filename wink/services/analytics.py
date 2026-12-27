@@ -633,10 +633,10 @@ def compute_engagement_insights(cur):
 
     cur.execute("""
         SELECT id, orig_name, university, course as label,
-               to_char(uploaded_at,'Mon DD YYYY') as uploaded_at
+               to_char((uploaded_at AT TIME ZONE 'UTC') AT TIME ZONE %s,'Mon DD YYYY') as uploaded_at
         FROM documents
         WHERE student_id IS NULL AND uploaded_at < NOW() - INTERVAL '90 days'
-        ORDER BY uploaded_at ASC LIMIT 20""")
+        ORDER BY documents.uploaded_at ASC LIMIT 20""", (viewer_zone(),))
     out["stale_global_docs"] = [dict(r) for r in cur.fetchall()]
 
     cur.execute("""

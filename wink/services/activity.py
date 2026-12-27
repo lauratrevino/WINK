@@ -8,7 +8,7 @@ the person walks away.
 from datetime import timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from flask import has_request_context, request
+from flask import g, has_request_context, request
 
 from .. import config
 from ..timeutil import utcnow_naive
@@ -17,9 +17,13 @@ MAX_REPORT_SECONDS = 60
 
 
 def viewer_zone():
-    """The time zone of whoever is looking, sent by the page as ?tz=."""
-    name = request.args.get("tz", "") if has_request_context() else ""
-    for candidate in (name, config.APP_TIMEZONE, "UTC"):
+    """The time zone of whoever is looking: sent by the page as ?tz= or in the
+    browser's tz cookie, otherwise the one saved on their account."""
+    names = []
+    if has_request_context():
+        saved = (g.get("student") or {}).get("timezone")
+        names = [request.args.get("tz"), request.cookies.get("tz"), saved]
+    for candidate in [n for n in names if n] + [config.APP_TIMEZONE, "UTC"]:
         try:
             ZoneInfo(candidate)
             return candidate

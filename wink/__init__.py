@@ -1,12 +1,13 @@
 import logging
 import os
 import secrets
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from flask import Flask, g, request, url_for
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+from .services.activity import to_local
 from . import config, csp_hashes, extensions
 from .blueprints import admin, archive, auth, calendar, chat, dashboard, demo, documents, grades, misc, progress, quality, webhooks
 
@@ -53,6 +54,15 @@ def create_app():
         return f"{url_for('static', filename=filename)}?v={version}"
 
     app.jinja_env.globals["static_url"] = static_url
+
+    @app.template_filter("local_time")
+    def local_time(value, fmt="%b %d, %Y %I:%M %p %Z"):
+        """A stored (UTC) time, shown in the viewer's own time zone."""
+        if not value:
+            return "—"
+        if isinstance(value, str):
+            value = datetime.fromisoformat(value)
+        return to_local(value).strftime(fmt)
     app.jinja_env.globals["support_email"] = config.SUPPORT_EMAIL
 
     @app.context_processor

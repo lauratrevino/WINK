@@ -19,11 +19,16 @@ from flask import current_app
 from .. import config
 from ..errors import log_error
 from ..extensions import db_cursor
+from .activity import to_local
 
 # Checks in this set can flip the overall status to "fail" (HTTP 503 on
 # the public /health endpoint). Everything else can still show a warning
 # on the admin page, but won't take the public uptime check down.
 CRITICAL_CHECKS = {"database"}
+
+
+def _when(value):
+    return to_local(value).strftime("%b %d, %Y %I:%M %p %Z")
 
 
 def _check_cron_job(job_name, label):
@@ -44,10 +49,10 @@ def _check_cron_job(job_name, label):
         if not row:
             return ("warn", f"{label} is configured, but has never been called yet — confirm your external scheduler is set up.")
         if row["last_error"]:
-            return ("fail", f"Last run at {row['started_at']} failed: {str(row['last_error'])[:150]}")
+            return ("fail", f"Last run at {_when(row['started_at'])} failed: {str(row['last_error'])[:150]}")
         if not row["completed_at"]:
-            return ("warn", f"A run started at {row['started_at']} but never recorded completion — it may have crashed or timed out.")
-        detail = f"Last ran {row['completed_at']}"
+            return ("warn", f"A run started at {_when(row['started_at'])} but never recorded completion — it may have crashed or timed out.")
+        detail = f"Last ran {_when(row['completed_at'])}"
         if row.get("number_sent") is not None:
             detail += f" — {row['number_sent']} sent, {row['number_failed']} failed, {row['number_processed']} processed"
         else:

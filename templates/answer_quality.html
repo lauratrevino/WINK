@@ -41,7 +41,7 @@
       <tbody>
         {% for e in export_history %}
         <tr>
-          <td>{{ e.created_at }}</td>
+          <td>{{ e.created_at|local_time }}</td>
           <td>{{ e.exported_by }}</td>
           <td>{{ e.export_type }}</td>
           <td>{{ e.row_count if e.row_count is not none else '—' }}</td>

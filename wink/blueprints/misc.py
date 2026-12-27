@@ -9,7 +9,7 @@ from .. import config
 from ..errors import log_error
 from ..extensions import csrf, db_cursor, generate_csrf_token
 from ..security import admin_page_required, login_required, page_login_required, rate_limited
-from ..services.activity import record, viewer_zone
+from ..services.activity import record, to_local, viewer_zone
 from ..services.analytics import log_event
 from ..services.campus_resources import refresh_all_known_resources
 from ..services.cron import cron_job
@@ -290,7 +290,7 @@ def health_page():
             warn_count=warn_count,
             fail_count=fail_count,
             uptime_seconds=uptime_seconds,
-            checked_at=datetime.now(timezone.utc).strftime("%b %-d, %Y %I:%M %p UTC"),
+            checked_at=to_local(datetime.now(timezone.utc).replace(tzinfo=None)).strftime("%b %d, %Y %I:%M %p %Z"),
         )
     except Exception as e:
         log_error("misc.health_page", e)

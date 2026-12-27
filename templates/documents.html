@@ -348,7 +348,7 @@
                     </div>
                   </td>
                   <td>{{ (doc.size_bytes / 1024)|round(1) }} KB</td>
-                  <td>{{ doc.uploaded_at.strftime('%b %d, %Y') if doc.uploaded_at else '—' }}</td>
+                  <td>{{ doc.uploaded_at|local_time('%b %d, %Y') }}</td>
                   <td>
                     <button class="btn-download" data-doc-url="{{ url_for('documents.download_file', doc_id=doc.id) }}" data-doc-name="{{ doc.orig_name }}">⬇ Download</button>
                     <button class="btn-delete" data-doc-id="{{ doc.id }}">Delete</button>
