@@ -323,6 +323,7 @@ class TestReminderDeliveryTracking:
                            VALUES (2, 'CS 2302', 'Quiz', %s, FALSE) RETURNING id""",
                         (date.today() + timedelta(days=1),))
             fail_id = cur.fetchone()["id"]
+            cur.execute("UPDATE students SET email_reminders=TRUE")
             conn.commit(); cur.close()
 
         def fake_send_email(to_email, subject, body):

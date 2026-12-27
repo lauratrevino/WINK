@@ -18,6 +18,8 @@ from ..services.health import run_health_checks, overall_status
 from ..services.school_art import ART, art_path, recolored
 from ..services.school_profile import ensure_profile, get_profile, readable, school_name, theme_css
 
+from ..services.email_prefs import set_choices, student_from_token
+
 bp = Blueprint("misc", __name__)
 
 _APP_START_TIME = time.time()
@@ -140,6 +142,17 @@ def landing():
             privacy_updated_date=PRIVACY_EFFECTIVE_DATE,
             terms_updated_date=TERMS_EFFECTIVE_DATE,
         )
+
+
+@bp.route("/email-off/<token>", methods=["GET", "POST"])
+@csrf.exempt  # the signed link is the proof; no sign-in needed to stop emails
+def email_off(token):
+    student_id = student_from_token(token)
+    done = False
+    if student_id and request.method == "POST":
+        set_choices(student_id, False, False)
+        done = True
+    return render_template("email_off.html", valid=bool(student_id), done=done), (200 if student_id else 404)
 
 
 @bp.route("/privacy")

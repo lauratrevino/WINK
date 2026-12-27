@@ -598,6 +598,9 @@ def init_db():
             # Once: look every map up again, now that the interactive map is asked for.
             cur.execute("UPDATE school_profiles SET help_checked_at=NULL")
 
+        # Reminder emails are opt-in: off until a student turns them on.
+        cur.execute("ALTER TABLE students ADD COLUMN IF NOT EXISTS email_reminders BOOLEAN NOT NULL DEFAULT FALSE")
+        cur.execute("ALTER TABLE students ADD COLUMN IF NOT EXISTS email_digest BOOLEAN NOT NULL DEFAULT FALSE")
         cur.execute("""CREATE TABLE IF NOT EXISTS lti_states (
             state TEXT PRIMARY KEY, nonce TEXT NOT NULL, issuer TEXT NOT NULL,
             created_at TIMESTAMP NOT NULL DEFAULT NOW())""")

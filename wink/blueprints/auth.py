@@ -162,6 +162,8 @@ def register():
                             (email, generate_password_hash(pw), fn, ln, cl, major, university, other_university_name, preferred_language,
                              config.TERMS_VERSION, first_generation, student_timezone))
                 new_id = cur.fetchone()["id"]
+                if request.form.get("email_opt_in") == "on":
+                    cur.execute("UPDATE students SET email_reminders=TRUE, email_digest=TRUE WHERE id=%s", (new_id,))
                 verify_token = secrets.token_urlsafe(32)
                 verify_token_hash = hashlib.sha256(verify_token.encode()).hexdigest()
                 cur.execute("UPDATE students SET verification_token=%s WHERE id=%s", (verify_token_hash, new_id))

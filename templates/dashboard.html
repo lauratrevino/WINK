@@ -34,6 +34,9 @@
     .encouragement-text { font-size: 14.5px; color: var(--school-primary,#002855); font-weight: 600; line-height: 1.5; font-style: italic; }
     .encouragement-source { font-size: 12px; color: #55627d; margin-top: 6px; }
     .campus-help { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: center; margin-bottom: 20px; padding: 14px 20px; font-size: 14px; }
+    .email-choices { margin-top: 18px; border: 0; border-top: 1px solid #f0f2f8; padding: 14px 0 0; font-size: 14px; }
+    .email-choices legend { font-weight: 700; color: var(--school-primary,#002855); padding: 0; float: left; width: 100%; margin-bottom: 6px; }
+    .email-choices label { display: flex; gap: 8px; align-items: center; clear: both; padding: 3px 0; cursor: pointer; }
     .campus-help strong { color: var(--school-primary,#002855); }
     .campus-help a { color: var(--school-primary,#002855); font-weight: 600; }
   </style>
@@ -282,6 +285,11 @@
           <button onclick="saveProfileEdit()" class="btn-cta btn-orange" style="padding:8px 18px;font-size:13px;">Save</button>
           <button onclick="toggleProfileEdit(false)" style="padding:8px 18px;font-size:13px;font-weight:600;color:#55627d;background:none;border:1px solid #dde3f0;border-radius:7px;cursor:pointer;">Cancel</button>
         </div>
+        <fieldset class="email-choices">
+          <legend>Email me</legend>
+          <label><input type="checkbox" id="email-reminders" {% if s.email_reminders %}checked{% endif %}> Deadline reminders</label>
+          <label><input type="checkbox" id="email-digest" {% if s.email_digest %}checked{% endif %}> Weekly summary</label>
+        </fieldset>
         <div style="margin-top:20px;padding-top:16px;border-top:1px solid #f0f2f8;">
           <button id="delete-account-btn" onclick="openDeleteAccountModal()" style="background:none;border:1px solid #fecaca;color:#b91c1c;font-size:12px;font-weight:600;padding:6px 12px;border-radius:7px;cursor:pointer;">Delete My Account</button>
         </div>

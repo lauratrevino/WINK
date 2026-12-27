@@ -105,5 +105,8 @@ def create_app():
 
     with app.app_context():
         extensions.init_db()
+        if os.environ.get("WINK_SAMPLE_DATA") == "1":
+            from .services.sample_data import seed_sample_data
+            seed_sample_data()
 
     return app

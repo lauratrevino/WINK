@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WINK emails</title>
+  <style nonce="{{ csp_nonce() }}">
+    body { font-family: system-ui, sans-serif; max-width: 420px; margin: 80px auto; padding: 0 20px; text-align: center; color: #1a1a2e; }
+    button { font: inherit; font-weight: 700; padding: 12px 22px; border: 0; border-radius: 8px; background: #002855; color: #fff; cursor: pointer; }
+  </style>
+</head>
+<body>
+  {% if done %}
+    <h1>Emails turned off</h1>
+    <p>You will not get reminder or weekly summary emails. You can turn them back on from your Dashboard.</p>
+  {% elif valid %}
+    <h1>Stop WINK emails?</h1>
+    <p>This turns off deadline reminders and the weekly summary.</p>
+    <form method="post"><button type="submit">Turn off emails</button></form>
+  {% else %}
+    <h1>This link does not work</h1>
+    <p>Sign in to WINK and change your email choices on your Dashboard.</p>
+  {% endif %}
+</body>
+</html>

@@ -12,6 +12,7 @@ from ..services.deadlines import get_upcoming_deadlines
 from ..services.documents import get_docs
 from ..services.motivation import get_motivation
 from ..services.progress import get_student_progress
+from ..services.email_prefs import set_choices
 from ..universities_list import UNIVERSITIES
 
 bp = Blueprint("dashboard", __name__)
@@ -114,3 +115,15 @@ def update_profile():
     except Exception as e:
         log_error("dashboard.update_profile", e)
         return jsonify({"error": "Something went wrong on our end. Please try again."}), 500
+
+
+@bp.route("/email-preferences", methods=["POST"])
+@login_required
+def email_preferences():
+    data = request.get_json(silent=True) or {}
+    try:
+        set_choices(g.student["id"], data.get("reminders") is True, data.get("digest") is True)
+        return jsonify({"success": True})
+    except Exception as e:
+        log_error("dashboard.email_preferences", e)
+        return jsonify({"error": "That didn't save. Please try again."}), 500

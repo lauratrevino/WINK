@@ -124,6 +124,28 @@
       }
     }
 
+    ['email-reminders', 'email-digest'].forEach(id => {
+      const box = document.getElementById(id);
+      if (!box) return;
+      box.addEventListener('change', async () => {
+        try {
+          const res = await fetch('/email-preferences', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              reminders: document.getElementById('email-reminders').checked,
+              digest: document.getElementById('email-digest').checked
+            })
+          });
+          if (!res.ok) throw new Error('save failed');
+          winkToast('Email choices saved.');
+        } catch (e) {
+          box.checked = !box.checked;
+          winkToast("That didn't save. Please try again.", true);
+        }
+      });
+    });
+
     function openDeleteAccountModal() {
       document.getElementById('delete-account-password').value = '';
       document.getElementById('delete-account-error').style.display = 'none';

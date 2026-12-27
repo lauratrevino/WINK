@@ -122,14 +122,6 @@ def run_health_checks():
         log_error("services.health.secret_key", e)
         checks["secret_key"] = ("fail", "Check failed")
 
-    # --- AWS credentials (used for SES + any S3 storage) --------------
-    try:
-        aws_key = os.environ.get("AWS_ACCESS_KEY_ID") or getattr(config, "AWS_ACCESS_KEY_ID", None)
-        checks["aws_credentials"] = ("ok" if aws_key else "warn", "Configured" if aws_key else "Missing")
-    except Exception as e:
-        log_error("services.health.aws", e)
-        checks["aws_credentials"] = ("fail", "Check failed")
-
     # --- Cron secret (authorizes scheduled jobs) -----------------------
     try:
         cron_secret = getattr(config, "CRON_SECRET", None)

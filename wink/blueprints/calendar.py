@@ -17,6 +17,7 @@ from ..services.deadlines import (PERSONAL_ITEM_CATEGORIES, PERSONAL_ITEM_COLORS
 from ..services.documents import get_docs
 from ..services.cron import cron_job
 from ..services.email import send_email
+from ..services.email_prefs import footer
 
 bp = Blueprint("calendar", __name__)
 
@@ -256,6 +257,7 @@ def send_deadline_reminders(run_id):
         cur.execute("""SELECT d.id, d.title, d.due_date, d.course, s.id as sid, s.email, s.first_name
                        FROM deadlines d JOIN students s ON s.id = d.student_id
                        WHERE d.reminded = FALSE
+                       AND s.email_reminders IS TRUE
                        AND d.completed IS NOT TRUE AND d.status IS DISTINCT FROM 'superseded'
                        AND s.is_demo IS NOT TRUE
                        AND d.due_date BETWEEN (NOW() AT TIME ZONE %s)::date
@@ -277,7 +279,7 @@ def send_deadline_reminders(run_id):
         lines = [f"  • {it['title']} ({it['course']}) — due {it['due_date'].strftime('%A, %b %d')}"
                  for it in info["items"]]
         body = (f"Hi {info['first_name']},\n\nHere's what's coming up in the next few days:\n\n"
-                + "\n".join(lines) + "\n\n— WINK")
+                + "\n".join(lines) + "\n\n— WINK" + footer(sid))
         if send_email(info["email"], "Upcoming deadlines — WINK", body):
             sent_count += 1
             reminded_ids.extend(it["id"] for it in info["items"])
@@ -327,6 +329,7 @@ def send_weekly_digest(run_id):
         cur.execute("""SELECT d.id, d.title, d.due_date, d.course, s.id as sid, s.email, s.first_name
                        FROM deadlines d JOIN students s ON s.id = d.student_id
                        WHERE d.due_date BETWEEN %s AND %s
+                       AND s.email_digest IS TRUE
                        AND d.completed IS NOT TRUE AND d.status IS DISTINCT FROM 'superseded'
                        AND s.is_demo IS NOT TRUE
                        AND s.is_active IS TRUE
@@ -347,7 +350,7 @@ def send_weekly_digest(run_id):
         body = (f"Hi {info['first_name']},\n\nHere's what's on your plate this week "
                 f"({week_start.strftime('%b %d')}–{week_end.strftime('%b %d')}):\n\n"
                 + "\n".join(lines) +
-                "\n\nYou'll also get a closer reminder as each one approaches.\n\n— WINK")
+                "\n\nYou'll also get a closer reminder as each one approaches.\n\n— WINK" + footer(sid))
         if send_email(info["email"], "Your week ahead — WINK", body):
             sent_count += 1
         else:
