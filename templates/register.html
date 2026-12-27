@@ -218,6 +218,11 @@
       .btn-submit, .btn-submit:hover { transition: none; transform: none; }
     }
 
+    .terms-fine { height: 118px; overflow-y: auto; border: 1px solid #e2e6ee; border-radius: 6px; padding: 8px 10px; background: #fff; color: #5f6878; font-size: 11px; line-height: 1.45; text-align: left; margin-top: 6px; }
+    .terms-fine h3 { font-size: 11px; font-weight: 700; margin: 8px 0 3px; color: #5f6878; }
+    .terms-fine p { margin: 0 0 6px; }
+    .terms-fine ul { margin: 0 0 6px; padding-left: 16px; }
+    .terms-fine strong { font-weight: 600; }
     .agree-row { display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; line-height: 1.45; color: #26364f; margin: 14px 0; }
     .agree-row input { width: 18px; height: 18px; flex: 0 0 auto; margin: 1px 0 0; }
     .agree-row a { color: var(--school-primary,#002855); font-weight: 700; }
@@ -244,7 +249,7 @@
         <div class="auth-card-header">
           {% if beta_full %}
           <h1 id="register-heading">Registration is full 🧡</h1>
-          <p>My WINK has reached its capacity for now. Join the waitlist and you'll be invited as soon as a spot opens.</p>
+          <p>WINK has reached its capacity for now. Join the waitlist and you'll be invited as soon as a spot opens.</p>
           {% else %}
           <h1 id="register-heading">Create your account 🎓</h1>
           <p>Set up WINK in under a minute.</p>
@@ -275,14 +280,18 @@
               <input type="text" id="wl_university" name="university" maxlength="200" autocomplete="organization">
             </div>
             <button type="submit" class="btn-submit">Join the Waitlist →</button>
-            <p class="field-hint">We'll only use your email to invite you to My WINK.</p>
+            <p class="field-hint">We'll only use your email to invite you to WINK.</p>
           </form>
           {% endif %}
         {% else %}
         <div id="terms-step">
+          <div class="terms-fine" tabindex="0" role="region" aria-label="Terms of Service">
+            <p><strong>Terms of Service</strong></p>
+            {% with plain = true %}{% include "_beta_terms_summary.html" %}{% endwith %}
+          </div>
           <label class="agree-row">
             <input type="checkbox" id="terms-check" name="terms_agree" form="register-form" required>
-            <span>I agree to the <a href="/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+            <span>I agree to the Terms of Service.</span>
           </label>
           <button type="button" class="btn-submit" id="terms-continue" hidden disabled>Continue →</button>
         </div>

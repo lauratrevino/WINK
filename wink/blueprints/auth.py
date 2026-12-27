@@ -102,7 +102,7 @@ def register():
             if rate_limited(f"register:{request.remote_addr}:{email}", max_calls=8, window_seconds=300):
                 return err("Too many attempts — please wait a few minutes and try again.")
             if registrations_full():
-                return err("My WINK is full right now. Refresh this page to join the waitlist, "
+                return err("WINK is full right now. Refresh this page to join the waitlist, "
                            "and you'll be invited as spots open.")
             pw = request.form.get("password", "").strip()
             fn = request.form.get("first_name", "").strip()[:100]
@@ -133,7 +133,7 @@ def register():
             if not all([email, pw, fn, ln, cl, major, university]):
                 return err("All fields are required, including your university.")
             if not terms_agree:
-                return err("You must agree to the My WINK Terms of Service and Privacy Policy to create an account.")
+                return err("You must agree to the WINK Terms of Service and Privacy Policy to create an account.")
             if not age_confirm:
                 return err("You must confirm that you are 18 years of age or older to create an account.")
             if preferred_language and preferred_language not in config.PREFERRED_LANGUAGES:
@@ -692,7 +692,7 @@ def mfa_disable():
 @bp.route("/accept-terms", methods=["GET", "POST"])
 def accept_terms():
     """One-time screen for students who agreed to an older version of the
-    Terms/Privacy Policy: they read the current My WINK terms and
+    Terms/Privacy Policy: they read the current WINK terms and
     accept it before continuing. Everyone else is sent straight on."""
     s = current_student()
     if not s:
@@ -702,7 +702,7 @@ def accept_terms():
     if request.method == "POST":
         if request.form.get("terms_agree") != "on":
             return render_template("accept_terms.html", admin_email=config.ADMIN_EMAIL,
-                                   error="Please check the box to accept the My WINK terms.")
+                                   error="Please check the box to accept the WINK terms.")
         try:
             with db_cursor(commit=True) as cur:
                 cur.execute("""UPDATE students SET terms_accepted_at=NOW(), terms_version=%s

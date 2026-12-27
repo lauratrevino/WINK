@@ -24,6 +24,10 @@
   .terms-data-box { background: #fff7ec; border: 2px solid var(--school-accent,#FF8200); border-radius: 12px; padding: 14px 16px; margin: 12px 0; }
   .terms-data-box strong { color: var(--school-primary,#002855); }
   .at-foot { padding: 16px 26px 22px; border-top: 1px solid #e5e9f2; background: #f8f9ff; }
+  .terms-fine { height: 150px; overflow-y: auto; border: 1px solid #e2e6ee; border-radius: 6px; padding: 8px 10px; background: #fff; color: #5f6878; font-size: 11px; line-height: 1.45; margin-bottom: 12px; }
+  .terms-fine h3 { font-size: 11px; margin: 8px 0 3px; }
+  .terms-fine p { margin: 0 0 6px; }
+  .terms-fine ul { margin: 0 0 6px; padding-left: 16px; }
   .at-check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.45; }
   .at-check input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--school-accent,#FF8200); flex: 0 0 auto; }
   .at-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
@@ -39,16 +43,19 @@
   <main class="at-shell">
     <div class="at-card">
       <div class="at-head">
-        <span class="at-kicker">My WINK</span>
-        <h1>Welcome to My WINK</h1>
+        <span class="at-kicker">WINK</span>
+        <h1>Welcome to WINK</h1>
         <p>Please accept the terms to continue.</p>
       </div>
       <div class="at-foot">
+        <div class="terms-fine" tabindex="0" role="region" aria-label="Terms of Service">
+          {% with plain = true %}{% include "_beta_terms_summary.html" %}{% endwith %}
+        </div>
         <form method="POST" action="/accept-terms" id="accept-form">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <label class="at-check">
             <input type="checkbox" name="terms_agree" id="at-agree">
-            <span>I agree to the <a href="/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+            <span>I agree to the Terms of Service.</span>
           </label>
           {% if error %}<div class="at-error">{{ error }}</div>{% endif %}
           <div class="at-actions">

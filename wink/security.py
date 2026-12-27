@@ -120,7 +120,7 @@ def login_required(f):
         if not s:
             return jsonify({"error": "Not logged in"}), 401
         if needs_terms_acceptance(s):
-            return jsonify({"error": "Please accept the My WINK Beta terms to continue.",
+            return jsonify({"error": "Please accept the WINK terms to continue.",
                             "redirect": "/accept-terms"}), 403
         g.student = s
         return f(*args, **kwargs)

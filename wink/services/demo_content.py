@@ -4,7 +4,7 @@ Nothing here has a fixed year. Every demo visit builds the syllabi and due
 dates for the latest semester that has started."""
 from datetime import date, timedelta
 
-SCHOOL = "Demo State University (a fictional school used for the My WINK demo)"
+SCHOOL = "Demo State University (a fictional school used for the WINK demo)"
 WEEKS = 15
 
 
