@@ -12,7 +12,7 @@ scripts — not just in the deployed app's environment.
 |---|---|---|---|
 | `send_deadline_reminders.sh` | `POST /send-deadline-reminders` | every few hours | Yes — each deadline is only emailed once (`reminded=TRUE` after a successful send). |
 | `send_weekly_digest.sh` | `POST /send-weekly-digest` | once a week, Monday morning | Yes — the endpoint itself skips a duplicate send within 6 days. |
-| `purge_deleted_conversations.sh` | `POST /purge-deleted-conversations` | once a day | Yes — idempotent; nothing to purge between runs beyond what newly crossed 3 months. |
+| `purge_deleted_conversations.sh` | `POST /purge-deleted-conversations` | once a day | Yes — idempotent; nothing to purge between runs beyond what newly crossed 6 months. |
 | `purge_expired_demos.sh` | `POST /purge-expired-demos` | once a day (or more) | Yes — idempotent. |
 | `refresh_campus_resources.sh` | `POST /refresh-campus-resources` | once a week | Yes, but wasteful — this info (office phone/email/hours) changes rarely, so running it more often just spends extra Anthropic + web_search calls per office per university for no real freshness gain. |
 

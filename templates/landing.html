@@ -123,12 +123,12 @@
       text-align: left;
     }
     .signin-panel {
-      flex: 1.4;
+      flex: 1;
       min-width: 0;
       background: rgba(255,255,255,0.96);
       border: 2px solid var(--school-primary,#002855);
       border-radius: 10px;
-      padding: 16px 20px 12px;
+      padding: 20px 26px 16px;
       box-shadow: 0 12px 40px rgba(0,20,50,0.25);
       margin: 0;
     }
@@ -141,18 +141,12 @@
       width: 100%;
     }
     .signin-side {
-      flex: 1;
-      min-width: 0;
+      flex: 0 0 auto;
       display: flex;
       flex-direction: column;
-      align-items: stretch;
+      align-items: center;
       justify-content: center;
       gap: 12px;
-      padding: 16px;
-      background: rgba(255,255,255,0.96);
-      border: 2px solid var(--school-primary,#002855);
-      border-radius: 10px;
-      box-shadow: 0 12px 40px rgba(0,20,50,0.25);
     }
     .signin-side .cta-row { margin-bottom: 0; display: block; }
     .signin-side .cta-row .btn-primary { display: block; width: 100%; text-align: center; white-space: normal; }
@@ -166,14 +160,14 @@
       }
     }
     .signin-panel-label {
-      font-size: 18px; font-weight: 900; color: var(--school-primary,#002855);
+      font-size: 22px; font-weight: 900; color: var(--school-primary,#002855);
       font-family: Georgia, "Times New Roman", serif;
       margin-bottom: 5px;
     }
-    .signin-inline-form { display: flex; flex-direction: column; gap: 8px; }
+    .signin-inline-form { display: flex; flex-direction: column; gap: 10px; }
     .signin-inline-form input {
-      padding: 10px 12px; border: 1.5px solid #c9d2e6; border-radius: 6px;
-      font-size: 15px; color: var(--school-primary,#002855); outline: none;
+      padding: 13px 14px; border: 1.5px solid #c9d2e6; border-radius: 8px;
+      font-size: 17px; color: var(--school-primary,#002855); outline: none;
       background: #ffffff;
     }
     .signin-inline-form input:focus { border-color: var(--school-accent,#FF8200); }
@@ -202,8 +196,8 @@
     .signin-inline-actions { display: flex; align-items: center; gap: 12px; margin-top: 2px; }
     .signin-inline-actions .btn-primary { width: 100%; text-align: center; }
     .signin-row .btn-primary {
-      font-size: 16px !important;
-      padding: 11px 14px !important;
+      font-size: 18px !important;
+      padding: 13px 18px !important;
     }
 
     .cta-row .btn-primary {
@@ -213,7 +207,7 @@
       background: none; border: none; color: #55627d; font-size: 13px;
       cursor: pointer; text-decoration: underline; padding: 0;
     }
-    .signin-inline-alt { margin-top: 8px; font-size: 13px; text-align: center; }
+    .signin-inline-alt { margin-top: 10px; font-size: 14px; text-align: center; }
     .signin-inline-alt a { color: var(--school-primary,#002855); }
     .signin-inline-error {
       background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c;
@@ -355,6 +349,44 @@
     }
     @media (min-width: 960px) and (max-width: 1179px) {
       .card-bar { margin-top: -100px; }  /* compact cards are shorter; keep the strip flush with the picture */
+    }
+    .hero-demo-cta .hero-demo-btn {
+      font-size: 21px; padding: 17px 30px; border: 3px solid #fff !important;
+      box-shadow: 0 0 0 3px var(--school-primary,#002855), 0 10px 28px rgba(0,20,50,.45);
+      animation: demo-pulse 2.2s ease-in-out infinite;
+    }
+    @keyframes demo-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+    @media (prefers-reduced-motion: reduce) { .hero-demo-cta .hero-demo-btn { animation: none; } }
+    .card-bar .feature-card { padding: 13px 14px; }
+    .card-bar .feature-card-icon { font-size: 24px; }
+    .card-bar .feature-card-title { font-size: 14.5px; white-space: normal; }
+    .card-bar .feature-card-body { font-size: 13px; white-space: normal; }
+    @media (min-width: 960px) and (max-width: 1179px) {
+      .card-bar .feature-card { padding: 11px 10px; }
+      .card-bar .feature-card-icon { font-size: 20px; }
+      .card-bar .feature-card-title { font-size: 13px; }
+      .card-bar .feature-card-body { font-size: 12px; }
+    }
+    @media (min-width: 960px) {
+      .hero { padding-bottom: 140px; }
+      .hero-demo-cta { top: -56px; }
+      .card-bar { margin-top: -126px; }
+    }
+    /* Laptop screens: tighten the text above so the sign-in box can be big. */
+    @media (min-width: 960px) and (max-height: 860px) {
+      .hero-text { padding-top: 1%; padding-bottom: 0; }
+      .hero-headline-2 { margin-bottom: .35em; }
+      .wordmark { font-size: 30px; }
+      .wordmark-sub { margin-bottom: .35em; font-size: 15px; }
+      p.hero-copy { font-size: 15px; line-height: 1.4; margin-bottom: 0; }
+      .signin-row { margin-top: 6px; }
+      .signin-panel { padding: 16px 24px 12px; }
+      .card-bar .feature-card { padding: 9px 9px; gap: 7px; }
+      .card-bar .feature-card-icon { font-size: 22px; }
+      .card-bar .feature-card-body { font-size: 12.5px; }
+      .hero { padding-bottom: 130px; }
+      .card-bar { margin-top: -120px; }
+      .landing-footer { padding-top: 6px; padding-bottom: 6px; }
     }
     .footer-links {
       flex-wrap: wrap;
@@ -587,7 +619,6 @@
       <a href="#services" onclick="openInfoModal('services', event)">Services</a>
       <a href="/privacy">Privacy</a>
       <a href="/terms">Terms</a>
-      <a href="#beta" onclick="openInfoModal('beta', event)">Your Data</a>
     </nav>
     <div class="footer-brand-badge">
       <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
@@ -747,7 +778,7 @@
       });
     })();
 
-    const winkInfoPages = {"about": "<div class=\"info-title-band\"><span class=\"info-kicker\">WINK<\/span><h2>About WINK<\/h2><\/div>\n<p>WINK is an AI-powered student success platform designed to help college students stay organized, understand their coursework, and get answers when they need them.<\/p>\n<p>College students manage a tremendous amount of information across syllabi, calendars, assignments, announcements, deadlines, and course materials. WINK brings that information together in one place and gives students an AI assistant that can help them make sense of it.<\/p>\n<p>Students can upload their course materials, organize their classes, track assignments and important dates, view their schedules, and ask WINK questions about their academic responsibilities.<\/p>\n<p>WINK was created by Dr. Laura L. Trevino, a university professor and award-winning educator, to support student success, especially during the critical first year of college.<\/p>\n<p>WINK is free for students while it grows. The goal is simple: make college a little easier to navigate and help students stay informed, organized, and on track.<\/p>\n<p>WINK does not replace instructors, academic advisors, university policies, or official university systems. It is designed to complement them by giving students another source of support.<\/p>\n<div class=\"info-callout\">Ask. Organize. Succeed.<\/div>", "services": "<div class=\"info-title-band\"><span class=\"info-kicker\">WHAT WINK DOES<\/span><h2>Services<\/h2><\/div>\n<div class=\"service-grid\">\n<div class=\"service-item\"><strong>AI Academic Assistant<\/strong><span>Ask questions about courses, assignments, schedules, deadlines, and uploaded course materials.<\/span><\/div>\n<div class=\"service-item\"><strong>Course Material Uploads<\/strong><span>Upload syllabi, calendars, assignment information, and other academic materials.<\/span><\/div>\n<div class=\"service-item\"><strong>Course Organization<\/strong><span>Bring information from multiple courses together in one location.<\/span><\/div>\n<div class=\"service-item\"><strong>Assignment & Deadline Tracking<\/strong><span>Identify and organize upcoming assignments, exams, projects, and important dates.<\/span><\/div>\n<div class=\"service-item\"><strong>Calendar & Schedule Support<\/strong><span>View and manage course schedules, important dates, and academic responsibilities.<\/span><\/div>\n<div class=\"service-item\"><strong>Personalized Dashboard<\/strong><span>See upcoming work, today's schedule, courses, and other academic information in one place.<\/span><\/div>\n<\/div>\n<div class=\"info-warning\">WINK uses artificial intelligence and can make mistakes. Students remain responsible for verifying important information with official course and university sources.<\/div>", "beta": "<div class=\"info-title-band\"><span class=\"info-kicker\">WINK<\/span><h2>Your Data<\/h2><\/div>\n<p>WINK is free for students. New features arrive regularly, and your experience helps shape what comes next.<\/p>\n<h3>What to Expect<\/h3>\n<ul>\n<li><strong>Free to use<\/strong> for students.<\/li>\n<li><strong>Still improving:<\/strong> features may change, and WINK may occasionally be unavailable.<\/li>\n<li><strong>Data collection:<\/strong> your activity (questions, answers, uploads, and how you use each feature) is collected to run WINK, improve it, and demonstrate how it is used. Anything shared outside WINK is combined or de-identified, and it is never sold or used for advertising.<\/li>\n<li><strong>Problems are easy to report:<\/strong> use Report a Problem inside WINK, or email <a href=\"mailto:{{ support_email }}\">{{ support_email }}<\/a>.<\/li>\n<li>See the <a href=\"/privacy\">Privacy Policy<\/a> and <a href=\"/terms\">Terms of Service<\/a> for full details.<\/li>\n<\/ul>\n<h3>What Makes WINK Different<\/h3>\n<p>WINK isn't a repurposed chatbot. It's purpose-built academic infrastructure:<\/p>\n<div class=\"service-grid\">\n<div class=\"service-item\"><strong>Grounded in the student's real world<\/strong><span>Syllabi, lecture notes, and assignment instructions, uploaded directly by the student.<\/span><\/div>\n<div class=\"service-item\"><strong>Designed around development, not just answers<\/strong><span>WINK coaches students toward confidence, organization, and independence, not just quick answers.<\/span><\/div>\n<div class=\"service-item\"><strong>Built by an educator<\/strong><span>Designed by a university professor and award-winning educator with decades of experience with first-year students.<\/span><\/div>\n<\/div>\n<h3>Built With the Whole Student in Mind<\/h3>\n<div class=\"service-grid\">\n<div class=\"service-item\"><strong>Available whenever students need it<\/strong><span>No office hours, no appointments, no waiting — support is there the moment a question comes up, day or night.<\/span><\/div>\n<div class=\"service-item\"><strong>Meets students in their own language<\/strong><span>WINK responds in whatever language the student types in, opening the door for every student to engage fully and confidently.<\/span><\/div>\n<div class=\"service-item\"><strong>Connects students to the right resources<\/strong><span>WINK is built to recognize when a student could benefit from additional support and points them toward trusted resources, including established resources like the 988 crisis line.<\/span><\/div>\n<div class=\"service-item\"><strong>Promotes critical thinking and a growth mindset<\/strong><span>WINK encourages productive struggle and self-directed problem-solving.<\/span><\/div>\n<div class=\"service-item\"><strong>Grounded in the student's real coursework<\/strong><span>Because it works from uploaded syllabi, notes, and assignments, guidance is always tied to what the student is actually learning.<\/span><\/div>\n<div class=\"service-item\"><strong>Built-in planning tools<\/strong><span>Including a what-if grade calculator that helps students see the real-world impact of their choices and plan their semester with intention.<\/span><\/div>\n<\/div>\n<div class=\"info-callout\">Ask. Organize. Succeed.<\/div>"};
+    const winkInfoPages = {"about": "<div class=\"info-title-band\"><span class=\"info-kicker\">WINK<\/span><h2>About WINK<\/h2><\/div>\n<p>WINK is an AI-powered student success platform designed to help college students stay organized, understand their coursework, and get answers when they need them.<\/p>\n<p>College students manage a tremendous amount of information across syllabi, calendars, assignments, announcements, deadlines, and course materials. WINK brings that information together in one place and gives students an AI assistant that can help them make sense of it.<\/p>\n<p>Students can upload their course materials, organize their classes, track assignments and important dates, view their schedules, and ask WINK questions about their academic responsibilities.<\/p>\n<p>WINK was created by Dr. Laura L. Trevino, a university professor and award-winning educator, to support student success, especially during the critical first year of college.<\/p>\n<p>WINK is free for students while it grows. The goal is simple: make college a little easier to navigate and help students stay informed, organized, and on track.<\/p>\n<p>WINK does not replace instructors, academic advisors, university policies, or official university systems. It is designed to complement them by giving students another source of support.<\/p>\n<h3>What Makes WINK Different<\/h3>\n<p>WINK isn't a repurposed chatbot. It's purpose-built academic infrastructure:<\/p>\n<div class=\"service-grid\">\n<div class=\"service-item\"><strong>Grounded in the student's real world<\/strong><span>Syllabi, lecture notes, and assignment instructions, uploaded directly by the student.<\/span><\/div>\n<div class=\"service-item\"><strong>Designed around development, not just answers<\/strong><span>WINK coaches students toward confidence, organization, and independence, not just quick answers.<\/span><\/div>\n<div class=\"service-item\"><strong>Built by an educator<\/strong><span>Designed by a university professor and award-winning educator with decades of experience with first-year students.<\/span><\/div>\n<\/div>\n<h3>Built With the Whole Student in Mind<\/h3>\n<div class=\"service-grid\">\n<div class=\"service-item\"><strong>Available whenever students need it<\/strong><span>No office hours, no appointments, no waiting — support is there the moment a question comes up, day or night.<\/span><\/div>\n<div class=\"service-item\"><strong>Meets students in their own language<\/strong><span>WINK responds in whatever language the student types in, opening the door for every student to engage fully and confidently.<\/span><\/div>\n<div class=\"service-item\"><strong>Connects students to the right resources<\/strong><span>WINK is built to recognize when a student could benefit from additional support and points them toward trusted resources, including established resources like the 988 crisis line.<\/span><\/div>\n<div class=\"service-item\"><strong>Promotes critical thinking and a growth mindset<\/strong><span>WINK encourages productive struggle and self-directed problem-solving.<\/span><\/div>\n<div class=\"service-item\"><strong>Grounded in the student's real coursework<\/strong><span>Because it works from uploaded syllabi, notes, and assignments, guidance is always tied to what the student is actually learning.<\/span><\/div>\n<div class=\"service-item\"><strong>Built-in planning tools<\/strong><span>Including a what-if grade calculator that helps students see the real-world impact of their choices and plan their semester with intention.<\/span><\/div>\n<\/div>\n<div class=\"info-callout\">Ask. Organize. Succeed.<\/div>", "services": "<div class=\"info-title-band\"><span class=\"info-kicker\">WHAT WINK DOES<\/span><h2>Services<\/h2><\/div>\n<div class=\"service-grid\">\n<div class=\"service-item\"><strong>AI Academic Assistant<\/strong><span>Ask questions about courses, assignments, schedules, deadlines, and uploaded course materials.<\/span><\/div>\n<div class=\"service-item\"><strong>Course Material Uploads<\/strong><span>Upload syllabi, calendars, assignment information, and other academic materials.<\/span><\/div>\n<div class=\"service-item\"><strong>Course Organization<\/strong><span>Bring information from multiple courses together in one location.<\/span><\/div>\n<div class=\"service-item\"><strong>Assignment & Deadline Tracking<\/strong><span>Identify and organize upcoming assignments, exams, projects, and important dates.<\/span><\/div>\n<div class=\"service-item\"><strong>Calendar & Schedule Support<\/strong><span>View and manage course schedules, important dates, and academic responsibilities.<\/span><\/div>\n<div class=\"service-item\"><strong>Personalized Dashboard<\/strong><span>See upcoming work, today's schedule, courses, and other academic information in one place.<\/span><\/div>\n<\/div>\n<div class=\"info-warning\">WINK uses artificial intelligence and can make mistakes. Students remain responsible for verifying important information with official course and university sources.<\/div>"};
     function openInfoModal(page, e) {
       if (e) e.preventDefault();
       const content = document.getElementById('info-modal-content');

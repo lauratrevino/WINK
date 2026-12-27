@@ -855,7 +855,7 @@ def delete_conversation(conv_id):
     try:
         with db_cursor(commit=True) as cur:
             # Soft-delete only: this hides the conversation from the student
-            # immediately, but the row is kept for 3
+            # immediately, but the row is kept for 6
             # months — see purge_deleted_conversations() below for the actual
             # hard-delete after that retention window.
             cur.execute("""UPDATE conversations SET deleted_at=NOW()
@@ -1028,13 +1028,13 @@ def unshare_conversation(conv_id):
 @csrf.exempt
 @cron_job("purge_deleted_conversations")
 def purge_deleted_conversations(run_id):
-    """Hard-deletes conversations that a student soft-deleted more than 3
+    """Hard-deletes conversations that a student soft-deleted more than 6
     months ago. Meant to be called by an external scheduler, same as
     /send-deadline-reminders — same header-based auth, same run logging
     (both centralized in services/cron.py)."""
     with db_cursor(commit=True) as cur:
         cur.execute("""DELETE FROM conversations
-                       WHERE deleted_at IS NOT NULL AND deleted_at < NOW() - INTERVAL '3 months'
+                       WHERE deleted_at IS NOT NULL AND deleted_at < NOW() - INTERVAL '6 months'
                        RETURNING id""")
         purged = cur.fetchall()
     return {"number_processed": len(purged), "purged": len(purged)}
