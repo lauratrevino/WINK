@@ -19,6 +19,9 @@ def build_chat_instructions(s, today, university_display, temp_doc_ctx, cached_r
         )
     map_line = (f"When a student asks for the campus map, link it as [Campus map]({place['map_url']}), not any other map page. "
                 if place.get("map_url") else "")
+    if map_line and place.get("map_sample"):
+        map_line += (f"Say that map is only a sample showing {place['map_sample']}, "
+                     "because the demo school is made up. ")
     where = ", ".join(v for v in (place.get("city"), place.get("state")) if v)
     boundary = (
         f"\n\nSCHOOL BOUNDARY: this student attends {university_display}"

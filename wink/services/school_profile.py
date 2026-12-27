@@ -31,8 +31,11 @@ MAP_HOSTS = ("map.concept3d.com",)
 MAP_FILES = (".pdf", ".jpg", ".jpeg", ".png", ".gif")
 # Interactive, searchable campus maps checked by hand. A link an administrator
 # saves still wins.
-KNOWN_MAPS = {"florida state university": "https://map.concept3d.com/?id=1235"}
-NO_LOOKUP = {"", "other", "demo state university"}
+KNOWN_MAPS = {"florida state university": "https://map.concept3d.com/?id=1235",
+              "the university of texas at el paso": "https://maps.utep.edu",
+              "university of texas at el paso": "https://maps.utep.edu"}
+DEMO_SCHOOL = "demo state university"
+NO_LOOKUP = {"", "other", DEMO_SCHOOL}
 
 
 def school_name(student):
@@ -233,6 +236,9 @@ def get_help(name):
     link; the school's own crisis line appears once found on its website."""
     name = (name or "").strip()
     out = {"school": name, "crisis_name": "", "crisis_phone": "", "crisis_source": "", "map_url": ""}
+    if name.lower() == DEMO_SCHOOL:
+        # The demo school is made up, so it shows a real map as a labeled example.
+        out.update(map_url=KNOWN_MAPS["the university of texas at el paso"], map_sample="UTEP")
     if name.lower() in NO_LOOKUP:
         return out
     row = None

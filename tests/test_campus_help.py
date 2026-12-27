@@ -120,3 +120,8 @@ def test_florida_state_gets_its_interactive_map(app):
         with db_cursor(commit=True) as cur:
             cur.execute("DELETE FROM school_profiles WHERE university='florida state university'")
         assert sp.get_help("Florida State University")["map_url"] == "https://map.concept3d.com/?id=1235"
+
+
+def test_demo_school_shows_a_labeled_sample_map():
+    found = sp.get_help("Demo State University")
+    assert found["map_sample"] == "UTEP" and found["map_url"] == "https://maps.utep.edu"

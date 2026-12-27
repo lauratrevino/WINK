@@ -76,7 +76,7 @@
       {% endif %}
       <span>Emergency: <a href="tel:911">911</a></span>
       {% if campus_help.map_url %}
-      <a href="{{ campus_help.map_url }}" target="_blank" rel="noopener noreferrer">Campus map</a>
+      <a href="{{ campus_help.map_url }}" target="_blank" rel="noopener noreferrer">Campus map{% if campus_help.map_sample %} (sample: {{ campus_help.map_sample }}){% endif %}</a>
       {% endif %}
     </div>
 
