@@ -484,6 +484,9 @@ def init_db():
         """)
         cur.execute("CREATE INDEX IF NOT EXISTS idx_token_usage_student ON token_usage(student_id)")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_token_usage_created ON token_usage(created_at)")
+        cur.execute("ALTER TABLE token_usage ADD COLUMN IF NOT EXISTS web_searches INTEGER NOT NULL DEFAULT 0")
+        # School lookups are a real cost that belongs to no one student.
+        cur.execute("ALTER TABLE token_usage ALTER COLUMN student_id DROP NOT NULL")
 
         cur.execute("""
             CREATE TABLE IF NOT EXISTS demo_sessions (
@@ -506,6 +509,18 @@ def init_db():
         # the same transaction.
         cur.execute("ALTER TABLE demo_sessions ADD COLUMN IF NOT EXISTS student_id INTEGER REFERENCES students(id) ON DELETE SET NULL")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_demo_sessions_student_id ON demo_sessions(student_id)")
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS active_time (
+                student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+                visit TEXT NOT NULL,
+                page TEXT NOT NULL,
+                started_at TIMESTAMP NOT NULL,
+                last_at TIMESTAMP NOT NULL,
+                seconds INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (student_id, visit)
+            )
+        """)
 
         cur.execute("""
             CREATE TABLE IF NOT EXISTS cron_runs (

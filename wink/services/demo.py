@@ -1,9 +1,7 @@
 
-from ..timeutil import utcnow_naive
-
 from .. import config
 from ..errors import log_error
-from .analytics import safe_payload
+from .analytics import get_page_time_by_session, safe_payload
 
 
 def log_demo_session_ended(cur, student_id, reason):
@@ -38,10 +36,15 @@ def log_demo_session_ended(cur, student_id, reason):
         cur.execute("SELECT payload FROM events WHERE student_id=%s AND event_type='question_asked'",
                     (student_id,))
         questions_asked = sum(1 for r in cur.fetchall() if not safe_payload(r["payload"]).get("seeded"))
-        duration_seconds = max(0, int((utcnow_naive() - started_at).total_seconds()))
-        cur.execute("""INSERT INTO demo_sessions(started_at, ended_at, duration_seconds, questions_asked, ended_reason, student_id)
-                       VALUES (%s, NOW(), %s, %s, %s, %s)""",
-                    (started_at, duration_seconds, questions_asked, reason, student_id))
+        # Time actually spent using the demo, not the time until WINK noticed
+        # that it had ended.
+        duration_seconds = round(get_page_time_by_session(cur, student_id)["grand_total_minutes"] * 60)
+        cur.execute("""UPDATE demo_sessions SET duration_seconds=%s, questions_asked=%s WHERE student_id=%s""",
+                    (duration_seconds, questions_asked, student_id))
+        if not cur.rowcount:
+            cur.execute("""INSERT INTO demo_sessions(started_at, ended_at, duration_seconds, questions_asked, ended_reason, student_id)
+                           VALUES (%s, NOW(), %s, %s, %s, %s)""",
+                        (started_at, duration_seconds, questions_asked, reason, student_id))
         cur.execute("RELEASE SAVEPOINT log_demo_session_ended")
     except Exception as e:
         cur.execute("ROLLBACK TO SAVEPOINT log_demo_session_ended")
@@ -66,9 +69,10 @@ def end_demo_session(cur, student_id, reason):
     student's account accumulates.
     """
     if reason == "expired" and not demo_used_tokens(cur, student_id):
-        # An expired demo that never used the AI has nothing worth keeping
-        # for Analytics, so it is deleted outright instead of kept.
-        hard_delete_demo(cur, student_id)
+        # An expired demo that never used the AI has nothing worth keeping,
+        # so its account is removed. It is still counted in the statistics.
+        log_demo_session_ended(cur, student_id, reason)
+        hard_delete_demo(cur, student_id, keep_stats=True)
         return
     log_demo_session_ended(cur, student_id, reason)
     cur.execute("UPDATE students SET is_active=FALSE WHERE id=%s AND is_demo=TRUE", (student_id,))
@@ -84,7 +88,7 @@ def demo_used_tokens(cur, student_id):
     return cur.fetchone() is not None
 
 
-def hard_delete_demo(cur, student_id):
+def hard_delete_demo(cur, student_id, keep_stats=False):
     """Permanently removes one demo account and everything it produced.
     events and document_chunks have no foreign key to students, and
     demo_sessions outlives its student row by design, so all three are
@@ -95,7 +99,8 @@ def hard_delete_demo(cur, student_id):
         return False
     cur.execute("DELETE FROM events WHERE student_id=%s", (student_id,))
     cur.execute("DELETE FROM document_chunks WHERE student_id=%s", (student_id,))
-    cur.execute("DELETE FROM demo_sessions WHERE student_id=%s", (student_id,))
+    if not keep_stats:
+        cur.execute("DELETE FROM demo_sessions WHERE student_id=%s", (student_id,))
     cur.execute("DELETE FROM students WHERE id=%s AND is_demo=TRUE", (student_id,))
     return True
 
@@ -111,7 +116,10 @@ def delete_unused_expired_demos(cur):
                          AND (COALESCE(t.input_tokens,0) + COALESCE(t.output_tokens,0)) > 0)""")
     ids = [r["id"] for r in cur.fetchall()]
     for sid in ids:
-        hard_delete_demo(cur, sid)
+        cur.execute("SELECT 1 FROM demo_sessions WHERE student_id=%s", (sid,))
+        if not cur.fetchone():
+            log_demo_session_ended(cur, sid, "expired")
+        hard_delete_demo(cur, sid, keep_stats=True)
     return len(ids)
 
 

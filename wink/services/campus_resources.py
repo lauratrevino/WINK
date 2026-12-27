@@ -22,6 +22,7 @@ import json
 import logging
 
 from .. import config
+from .analytics import log_token_usage
 from ..errors import log_error
 from ..extensions import anthropic_client, db_cursor
 from ..timeutil import utcnow_naive
@@ -140,6 +141,7 @@ def refresh_resource(university, resource_key, display_name):
                 "content": f"University: {university}\nOffice: {display_name}",
             }],
         )
+        log_token_usage(None, "campus_lookup", config.EXTRACTION_MODEL, getattr(resp, "usage", None))
         text_blocks = [b.text for b in resp.content if getattr(b, "type", None) == "text"]
         raw = "".join(text_blocks).strip()
         if not raw:

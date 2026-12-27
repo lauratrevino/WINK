@@ -12,7 +12,10 @@ import os
 import subprocess
 import tempfile
 
+from flask import g, has_app_context
+
 from .. import config
+from .analytics import log_token_usage
 from ..errors import log_error
 
 logger = logging.getLogger(__name__)
@@ -78,6 +81,9 @@ def _ask(content, max_tokens=2000):
         model=config.VISION_MODEL, max_tokens=max_tokens,
         messages=[{"role": "user", "content": content}],
     )
+    # Reading photos, scans and slides costs money too.
+    student = g.get("student") if has_app_context() else None
+    log_token_usage(student["id"] if student else None, "vision", config.VISION_MODEL, resp.usage)
     return "".join(b.text for b in resp.content if getattr(b, "type", None) == "text").strip()
 
 

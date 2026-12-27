@@ -68,7 +68,9 @@ jobs:
         # logic changes rarely enough that this is a reasonable trade.
         run: |
           pip install pip-audit
-          pip-audit -r requirements.txt
+          # CVE-2026-137940: Pillow flaw with no fix yet. WINK doesn't use ImageMath.
+          # Remove the --ignore-vuln once Pillow releases a fix.
+          pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
       - name: Verify Alembic migrations replay cleanly from scratch
         # This is a real check, not a formality: it directly verifies the

@@ -178,7 +178,7 @@
       display: flex; align-items: center; justify-content: center; gap: 12px;
       background: #FDEBDC; border-radius: 12px;
       padding: 14px 20px; text-align: center;
-      max-width: 640px; margin: 0 auto;
+      max-width: 640px; margin: 14px auto 0;
     }
     .welcome-prompt-icon { font-size: 22px; flex-shrink: 0; }
     .welcome-prompt-title { font-size: 14.5px; font-weight: 700; color: var(--school-primary,#002855); }

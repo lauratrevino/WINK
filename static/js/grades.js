@@ -242,7 +242,7 @@
       // Points already locked in, as a share of the FULL 100%-weight grade —
       // e.g. a 90 on a 20%-weight category has banked 18 of your final 100
       // possible points, regardless of what anything else scores.
-      const bankedPoints = knownWeighted / 100;
+      const bankedPoints = knownWeighted / totalWeight;
 
       if (remainingWeight === 0) {
         const finalGrade = totalWeight > 0 ? knownWeighted / totalWeight : 0;
@@ -257,20 +257,20 @@
       if (needed > 100) {
         resultEl.innerHTML =
           `<strong>Not reachable from here.</strong> You've banked ${bankedPoints.toFixed(1)} out of your final 100 points ` +
-          `from the ${scored.length} categor${scored.length === 1 ? 'y' : 'ies'} you've scored so far (${scoredWeight.toFixed(1)}% of your grade). ` +
-          `That leaves ${remainingWeight.toFixed(1)}% of your grade riding on the ${remainingLabel} you haven't scored yet — ` +
+          `from the ${scored.length} categor${scored.length === 1 ? 'y' : 'ies'} you've scored so far (${(100 * scoredWeight / totalWeight).toFixed(1)}% of your grade). ` +
+          `That leaves ${(100 * remainingWeight / totalWeight).toFixed(1)}% of your grade riding on the ${remainingLabel} you haven't scored yet — ` +
           `and to reach ${target}% overall, you'd need to average <strong>${needed.toFixed(2)} points</strong> (out of 100) across ` +
           `those, which is over 100. A ${target}% overall isn't possible anymore given your current scores — figure out the highest overall grade actually within reach instead.`;
       } else if (needed < 0) {
         resultEl.innerHTML =
           `<strong>Already locked in.</strong> You've banked ${bankedPoints.toFixed(1)} out of your final 100 points ` +
           `from the ${scored.length} categor${scored.length === 1 ? 'y' : 'ies'} you've scored so far — that alone guarantees at least ${target}% overall, ` +
-          `so even a 0 on everything else in the ${remainingLabel} left (${remainingWeight.toFixed(1)}% of your grade) won't drop you below it.`;
+          `so even a 0 on everything else in the ${remainingLabel} left (${(100 * remainingWeight / totalWeight).toFixed(1)}% of your grade) won't drop you below it.`;
       } else {
         resultEl.innerHTML =
           `You've banked ${bankedPoints.toFixed(1)} out of your final 100 points so far, from the ${scored.length} ` +
-          `categor${scored.length === 1 ? 'y' : 'ies'} you've already scored (${scoredWeight.toFixed(1)}% of your grade). ` +
-          `That leaves ${remainingWeight.toFixed(1)}% of your grade riding on the ${remainingLabel} you haven't scored yet. ` +
+          `categor${scored.length === 1 ? 'y' : 'ies'} you've already scored (${(100 * scoredWeight / totalWeight).toFixed(1)}% of your grade). ` +
+          `That leaves ${(100 * remainingWeight / totalWeight).toFixed(1)}% of your grade riding on the ${remainingLabel} you haven't scored yet. ` +
           `To land at ${target}% overall, you need to average <strong>${needed.toFixed(2)} points</strong> (out of 100) across ` +
           `just those remaining categories — not across everything, just what's left.`;
       }

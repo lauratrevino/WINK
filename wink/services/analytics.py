@@ -1,12 +1,16 @@
 import json
 import secrets
 from datetime import timedelta
+from statistics import median
 
+from flask import g, has_app_context
 from werkzeug.security import generate_password_hash
 
 from .. import config
 from ..errors import log_error
 from ..extensions import db_cursor
+from ..timeutil import resolve_student_timezone, utcnow_naive
+from .activity import to_local, viewer_zone
 from .pricing import estimate_cost_usd
 
 
@@ -31,37 +35,64 @@ def log_token_usage(student_id, call_type, model, usage):
             cur.execute(
                 """INSERT INTO token_usage
                    (student_id, call_type, model, input_tokens, output_tokens,
-                    cache_creation_input_tokens, cache_read_input_tokens)
-                   VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                    cache_creation_input_tokens, cache_read_input_tokens, web_searches)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
                 (student_id, call_type, model,
                  getattr(usage, "input_tokens", 0) or 0,
                  getattr(usage, "output_tokens", 0) or 0,
                  getattr(usage, "cache_creation_input_tokens", 0) or 0,
-                 getattr(usage, "cache_read_input_tokens", 0) or 0),
+                 getattr(usage, "cache_read_input_tokens", 0) or 0,
+                 getattr(getattr(usage, "server_tool_use", None), "web_search_requests", 0) or 0),
             )
     except Exception as e:
         log_error("services.analytics.log_token_usage", e)
 
 
+TOKEN_SUMS = """SUM(t.input_tokens) as input_tokens, SUM(t.output_tokens) as output_tokens,
+    SUM(t.cache_creation_input_tokens) as cache_creation_input_tokens,
+    SUM(t.cache_read_input_tokens) as cache_read_input_tokens, SUM(t.web_searches) as web_searches"""
+
+
+def _cost_of(r):
+    return estimate_cost_usd(r["model"], r["input_tokens"], r["output_tokens"],
+                             r["cache_creation_input_tokens"], r["cache_read_input_tokens"], r["web_searches"])
+
+
+def _tokens_of(r):
+    return sum(r[k] or 0 for k in ("input_tokens", "output_tokens",
+                                   "cache_creation_input_tokens", "cache_read_input_tokens"))
+
+
+def _usage_total(cur, joins_where=""):
+    cur.execute(f"SELECT t.model, {TOKEN_SUMS} FROM token_usage t {joins_where} GROUP BY t.model")
+    rows = cur.fetchall()
+    return sum(_tokens_of(r) for r in rows), round(sum(_cost_of(r) for r in rows), 4)
+
+
 def _get_token_usage_by_student(cur):
     cur.execute("""
         SELECT student_id, model, input_tokens, output_tokens,
-               cache_creation_input_tokens, cache_read_input_tokens
+               cache_creation_input_tokens, cache_read_input_tokens, web_searches
         FROM token_usage
     """)
     totals = {}
     for r in cur.fetchall():
         sid = r["student_id"]
-        cost = estimate_cost_usd(
-            r["model"], r["input_tokens"], r["output_tokens"],
-            r["cache_creation_input_tokens"], r["cache_read_input_tokens"],
-        )
         bucket = totals.setdefault(sid, {"tokens": 0, "cost_usd": 0.0})
-        bucket["tokens"] += (r["input_tokens"] or 0) + (r["output_tokens"] or 0)
-        bucket["cost_usd"] += cost
+        bucket["tokens"] += _tokens_of(r)
+        bucket["cost_usd"] += _cost_of(r)
     for sid in totals:
         totals[sid]["cost_usd"] = round(totals[sid]["cost_usd"], 4)
     return totals
+
+
+# An event's time on the clock of the student who did it (events e, students s).
+LOCAL_EVENT = "(e.created_at AT TIME ZONE 'UTC') AT TIME ZONE COALESCE(NULLIF(s.timezone,''), %s)"
+
+
+def student_zone(cur, student_id):
+    cur.execute("SELECT timezone FROM students WHERE id=%s", (student_id,))
+    return resolve_student_timezone(cur.fetchone())
 
 
 def safe_payload(raw):
@@ -87,9 +118,11 @@ def get_questions_this_month(sid):
         return 0
     try:
         with db_cursor() as cur:
+            zone = student_zone(cur, sid)
             cur.execute("""SELECT COUNT(*) as n FROM events
                            WHERE student_id=%s AND event_type='question_asked'
-                           AND created_at >= date_trunc('month', NOW())""", (sid,))
+                           AND (created_at AT TIME ZONE 'UTC') AT TIME ZONE %s
+                               >= date_trunc('month', NOW() AT TIME ZONE %s)""", (sid, zone, zone))
             return cur.fetchone()["n"]
     except Exception as e:
         log_error("services.analytics.get_questions_this_month", e); return 0
@@ -107,23 +140,24 @@ def get_wrapped_stats(sid):
                            GROUP BY course ORDER BY n DESC""", (sid,))
             courses = [dict(r) for r in cur.fetchall()]
 
-            cur.execute("""SELECT date_trunc('week', created_at) as wk, COUNT(*) as n
+            zone = student_zone(cur, sid)
+            cur.execute("""SELECT date_trunc('week', (created_at AT TIME ZONE 'UTC') AT TIME ZONE %s) as wk, COUNT(*) as n
                            FROM events WHERE student_id=%s AND event_type='question_asked'
-                           GROUP BY wk ORDER BY n DESC LIMIT 1""", (sid,))
+                           GROUP BY wk ORDER BY n DESC LIMIT 1""", (zone, sid))
             busiest = cur.fetchone()
             busiest_week = {"week_start": busiest["wk"].date().isoformat(), "count": busiest["n"]} if busiest else None
 
-            cur.execute("""SELECT to_char(created_at, 'Day') as dow, COUNT(*) as n
+            cur.execute("""SELECT to_char((created_at AT TIME ZONE 'UTC') AT TIME ZONE %s, 'Day') as dow, COUNT(*) as n
                            FROM events WHERE student_id=%s AND event_type='question_asked'
-                           GROUP BY dow ORDER BY n DESC LIMIT 1""", (sid,))
+                           GROUP BY dow ORDER BY n DESC LIMIT 1""", (zone, sid))
             top_day = cur.fetchone()
             busiest_day_of_week = top_day["dow"].strip() if top_day else None
 
             cur.execute("SELECT COUNT(*) as n FROM practice_questions WHERE student_id=%s AND correct_streak > 0", (sid,))
             questions_mastered = cur.fetchone()["n"]
 
-            cur.execute("""SELECT DISTINCT created_at::date as d FROM events
-                           WHERE student_id=%s AND event_type='question_asked' ORDER BY d""", (sid,))
+            cur.execute("""SELECT DISTINCT ((created_at AT TIME ZONE 'UTC') AT TIME ZONE %s)::date as d FROM events
+                           WHERE student_id=%s AND event_type='question_asked' ORDER BY d""", (zone, sid))
             days = [r["d"] for r in cur.fetchall()]
             longest_streak, current_streak, prev = 0, 0, None
             for d in days:
@@ -143,75 +177,6 @@ def get_wrapped_stats(sid):
         log_error("services.analytics.get_wrapped_stats", e); return None
 
 
-def _get_time_spent_by_student(cur):
-    cur.execute("""
-        SELECT student_id, event_type, created_at FROM events
-        ORDER BY student_id, created_at ASC""")
-    sessions_by_student = {}
-    for r in cur.fetchall():
-        sid = r["student_id"]
-        if sid not in sessions_by_student:
-            sessions_by_student[sid] = []
-        if r["event_type"] in ("login", "account_created"):
-            sessions_by_student[sid].append({"start": r["created_at"], "end": r["created_at"]})
-        elif sessions_by_student[sid]:
-            sessions_by_student[sid][-1]["end"] = r["created_at"]
-
-    totals = {}
-    for sid, sess_list in sessions_by_student.items():
-        total_minutes = 0.0
-        for sess in sess_list:
-            mins = (sess["end"] - sess["start"]).total_seconds() / 60.0
-            total_minutes += max(0.0, min(mins, 240.0))
-        totals[sid] = round(total_minutes, 1)
-    return totals
-
-
-def get_page_time_breakdown(cur, student_id):
-    """Per-page visit count and time spent for one student, used by the
-    demo-session detail view (and usable for any student id, registered
-    or demo -- nothing here is demo-specific). A page's "time spent" for
-    a given visit is the gap until that student's NEXT event of any kind
-    (another page_view, a question, a rating, ...), which is the same
-    approach _get_time_spent_by_student() above uses for whole sessions,
-    just applied per page_view instead of per login. Capped at 30 minutes
-    per visit so an abandoned tab (no further activity at all -- the gap
-    would otherwise run until whatever event comes next, possibly hours
-    later, or forever for the very last event in the student's history)
-    doesn't blow out the total. The very last event in the student's
-    history has no "next" event to measure against, so it contributes a
-    visit to the count but not to the time total -- its actual duration
-    is genuinely unknown, not zero, and silently treating it as zero
-    would just as silently undercount short sessions.
-    """
-    MAX_PAGE_MINUTES = 30.0
-    cur.execute("""
-        SELECT event_type, payload, created_at FROM events
-        WHERE student_id=%s ORDER BY created_at ASC""", (student_id,))
-    # Demo accounts carry ~48 backdated fake page_view events per session
-    # (see _seed_demo) so a fresh visitor's dashboard looks populated --
-    # those aren't real visits, and their old timestamps would also throw
-    # off the gap-based time calculation below, so they're dropped
-    # entirely rather than just excluded from the visit count.
-    rows = [r for r in cur.fetchall() if not safe_payload(r["payload"]).get("seeded")]
-    pages = {}
-    for i, r in enumerate(rows):
-        if r["event_type"] != "page_view":
-            continue
-        payload = safe_payload(r["payload"])
-        page = payload.get("page") or "unknown"
-        entry = pages.setdefault(page, {"page": page, "visits": 0, "minutes": 0.0})
-        entry["visits"] += 1
-        if i + 1 < len(rows):
-            gap_minutes = (rows[i + 1]["created_at"] - r["created_at"]).total_seconds() / 60.0
-            entry["minutes"] += max(0.0, min(gap_minutes, MAX_PAGE_MINUTES))
-    result = list(pages.values())
-    for entry in result:
-        entry["minutes"] = round(entry["minutes"], 1)
-    result.sort(key=lambda e: e["minutes"], reverse=True)
-    return result
-
-
 PAGE_LABELS = {
     "dashboard": "Dashboard", "documents": "My Documents", "calendar": "Calendar",
     "chat": "Ask WINK", "practice": "Practice", "grades": "Grades",
@@ -220,8 +185,9 @@ PAGE_LABELS = {
 }
 
 
-def _page_time_from_rows(rows, idle_minutes=30.0):
-    """Core of the Time-by-page numbers, from one student's events in
+def _estimate_from_events(rows, idle_minutes=30.0):
+    """Estimate for activity recorded before time was measured in the
+    browser, from one student's events in
     time order (seeded demo events already removed).
 
     A new session starts at a login / account creation, or after
@@ -260,66 +226,102 @@ def _page_time_from_rows(rows, idle_minutes=30.0):
                 page, {"page": page, "label": PAGE_LABELS.get(page, page.title()), "visits": 0, "minutes": 0.0})
             current_page["visits"] += 1
 
-    out_sessions = []
-    grand = {}
-    for sess in sessions:
-        if not sess["pages"]:
-            continue
-        pages = sorted(sess["pages"].values(), key=lambda e: e["minutes"], reverse=True)
+    return [s for s in sessions if s["pages"]]
+
+
+def _measured_sessions(rows, idle_minutes=30.0):
+    """Sessions from the time measured in the browser. A new session starts
+    after idle_minutes with no WINK page in use."""
+    sessions, current, last = [], None, None
+    for r in rows:
+        if current is None or (r["started_at"] - last).total_seconds() > idle_minutes * 60:
+            current = {"start": r["started_at"], "pages": {}}
+            sessions.append(current)
+            last = r["last_at"]
+        last = max(last, r["last_at"])
+        page = r["page"]
+        entry = current["pages"].setdefault(
+            page, {"page": page, "label": PAGE_LABELS.get(page, page.title()), "visits": 0, "minutes": 0.0})
+        entry["visits"] += 1
+        entry["minutes"] += r["seconds"] / 60.0
+    return sessions
+
+
+def _summarize(sessions):
+    zone = viewer_zone()
+    out_sessions, grand = [], {}
+    for sess in sorted(sessions, key=lambda s: s["start"], reverse=True):
+        pages = sorted((dict(p) for p in sess["pages"].values()), key=lambda e: e["minutes"], reverse=True)
+        total = sum(e["minutes"] for e in pages)
         for e in pages:
             g = grand.setdefault(e["page"], {"page": e["page"], "label": e["label"], "visits": 0, "minutes": 0.0})
             g["visits"] += e["visits"]
             g["minutes"] += e["minutes"]
             e["minutes"] = round(e["minutes"], 1)
         out_sessions.append({
-            "start": sess["start"].strftime("%b %d, %Y %I:%M %p"),
-            "start_iso": sess["start"].isoformat() + "Z",
-            "total_minutes": round(sum(e["minutes"] for e in pages), 1),
+            "start": to_local(sess["start"], zone).strftime("%b %d, %Y %I:%M %p"),
+            "total_minutes": round(total, 1),
             "pages": pages,
         })
     totals = sorted(grand.values(), key=lambda e: e["minutes"], reverse=True)
+    raw_total = sum(e["minutes"] for e in totals)
     for e in totals:
         e["minutes"] = round(e["minutes"], 1)
-    out_sessions.reverse()  # newest first
     return {
         "sessions": out_sessions,
         "totals_by_page": totals,
-        "grand_total_minutes": round(sum(e["minutes"] for e in totals), 1),
+        "grand_total_minutes": round(raw_total, 1),
         "session_count": len(out_sessions),
     }
 
 
+def page_time_for(cur, student_ids, idle_minutes=30.0):
+    """{student_id: time summary}. Every time figure in Analytics, the demo
+    view and the export comes from here, so they always agree."""
+    ids = [i for i in student_ids if i]
+    if not ids:
+        return {}
+    cur.execute("""SELECT student_id, page, started_at, last_at, seconds FROM active_time
+                   WHERE student_id = ANY(%s) ORDER BY student_id, started_at""", (ids,))
+    measured = {}
+    for r in cur.fetchall():
+        measured.setdefault(r["student_id"], []).append(r)
+    cur.execute("""SELECT student_id, event_type, payload, created_at FROM events
+                   WHERE student_id = ANY(%s) ORDER BY student_id, created_at""", (ids,))
+    events = {}
+    for r in cur.fetchall():
+        sid = r["student_id"]
+        first = measured.get(sid)
+        # Only activity from before measuring began is estimated. The minute
+        # of margin skips the page view logged just before its first report.
+        if first and r["created_at"] >= first[0]["started_at"] - timedelta(minutes=1):
+            continue
+        # Seeded demo events are sample data, not something the visitor did.
+        if safe_payload(r["payload"]).get("seeded"):
+            continue
+        events.setdefault(sid, []).append(r)
+    return {sid: _summarize(_estimate_from_events(events.get(sid, []), idle_minutes)
+                            + _measured_sessions(measured.get(sid, []), idle_minutes))
+            for sid in set(events) | set(measured)}
+
+
 def get_page_time_by_session(cur, student_id, idle_minutes=30.0):
-    """Full Time-by-page detail for one student (the Engagement tab's
-    per-student popup). See _page_time_from_rows for the rules."""
-    cur.execute("""SELECT event_type, payload, created_at FROM events
-                   WHERE student_id=%s ORDER BY created_at ASC""", (student_id,))
-    rows = [r for r in cur.fetchall() if not safe_payload(r["payload"]).get("seeded")]
-    return _page_time_from_rows(rows, idle_minutes)
+    """Full Time-by-page detail for one student or demo visitor."""
+    return page_time_for(cur, [student_id], idle_minutes).get(student_id) or _summarize([])
+
+
+def get_page_time_breakdown(cur, student_id):
+    """Per-page visits and time, used by the demo-session detail view."""
+    return get_page_time_by_session(cur, student_id)["totals_by_page"]
 
 
 def _all_page_time(cur, idle_minutes=30.0):
-    """Per-student Time-by-page results for every real student, from ONE
-    scan of the events table. Cached for the rest of the request, since the
-    Analytics page needs it for both the Engagement columns and the
-    Distributions chart."""
-    try:
-        from flask import g, has_app_context
-        cache = g if has_app_context() else None
-    except Exception:
-        cache = None
+    """Time summaries for every real student, cached for the request."""
+    cache = g if has_app_context() else None
     if cache is not None and getattr(cache, "_wink_page_time", None) is not None:
         return cache._wink_page_time
-    cur.execute("""SELECT e.student_id, e.event_type,
-                          CASE WHEN e.event_type = 'page_view' THEN e.payload END AS payload,
-                          e.created_at
-                   FROM events e JOIN students s ON s.id = e.student_id
-                   WHERE s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE
-                   ORDER BY e.student_id, e.created_at ASC""")
-    by_student = {}
-    for r in cur.fetchall():
-        by_student.setdefault(r["student_id"], []).append(r)
-    result = {sid: _page_time_from_rows(rows, idle_minutes) for sid, rows in by_student.items()}
+    cur.execute("SELECT id FROM students WHERE is_demo IS NOT TRUE AND is_admin IS NOT TRUE")
+    result = page_time_for(cur, [r["id"] for r in cur.fetchall()], idle_minutes)
     if cache is not None:
         cache._wink_page_time = result
     return result
@@ -363,6 +365,13 @@ def get_page_distribution(cur, idle_minutes=30.0):
     return out
 
 
+def _demo_seconds(row, times):
+    """Time actually spent in a demo. A demo whose account has since been
+    removed keeps the figure recorded when it ended."""
+    found = times.get(row["student_id"])
+    return round(found["grand_total_minutes"] * 60) if found else row["duration_seconds"]
+
+
 def get_demo_usage_stats(cur):
     cur.execute("""
         SELECT COUNT(*) as total_sessions,
@@ -374,54 +383,46 @@ def get_demo_usage_stats(cur):
         FROM demo_sessions
     """)
     row = dict(cur.fetchone())
-    cur.execute("SELECT COUNT(*) as n FROM students WHERE is_demo=TRUE AND is_active=TRUE")
+    # "Right now" means a page was in use in the last two minutes, so a demo
+    # someone walked away from does not count.
+    cur.execute("""SELECT COUNT(DISTINCT s.id) as n FROM students s JOIN active_time a ON a.student_id = s.id
+                   WHERE s.is_demo=TRUE AND s.is_active=TRUE AND a.last_at > %s""",
+                (utcnow_naive() - timedelta(minutes=2),))
     row["active_now"] = cur.fetchone()["n"] or 0
-    row["avg_duration_seconds"] = round(float(row["avg_duration_seconds"] or 0))
+    cur.execute("SELECT student_id, duration_seconds FROM demo_sessions")
+    stored = cur.fetchall()
+    times = page_time_for(cur, [r["student_id"] for r in stored])
+    lengths = [_demo_seconds(r, times) for r in stored]
+    row["avg_duration_seconds"] = round(sum(lengths) / len(lengths)) if lengths else 0
+    row["min_duration_seconds"] = min(lengths, default=0)
+    row["max_duration_seconds"] = max(lengths, default=0)
 
     # Total uploads/tokens/cost across every demo account, mirroring what
     # the top-of-page stats row shows for real students (minus demo's).
     cur.execute("""SELECT COUNT(*) as n FROM events e JOIN students s ON s.id=e.student_id
                    WHERE e.event_type='file_uploaded' AND s.is_demo=TRUE""")
     row["total_uploads"] = cur.fetchone()["n"] or 0
-    cur.execute("""
-        SELECT t.model, SUM(t.input_tokens) as input_tokens, SUM(t.output_tokens) as output_tokens,
-               SUM(t.cache_creation_input_tokens) as cache_creation_input_tokens,
-               SUM(t.cache_read_input_tokens) as cache_read_input_tokens
-        FROM token_usage t JOIN students s ON s.id = t.student_id
-        WHERE s.is_demo=TRUE
-        GROUP BY t.model
-    """)
-    total_tokens, total_cost = 0, 0.0
-    for r in cur.fetchall():
-        total_tokens += (r["input_tokens"] or 0) + (r["output_tokens"] or 0)
-        total_cost += estimate_cost_usd(
-            r["model"], r["input_tokens"], r["output_tokens"],
-            r["cache_creation_input_tokens"], r["cache_read_input_tokens"],
-        )
-    row["total_tokens"] = total_tokens
-    row["total_estimated_cost_usd"] = round(total_cost, 4)
+    row["total_tokens"], row["total_estimated_cost_usd"] = _usage_total(
+        cur, "JOIN students s ON s.id = t.student_id WHERE s.is_demo IS TRUE")
     return row
 
 
 def get_demo_session_summaries(cur):
     """Per-session detail for the Demo Usage tab, matching the same depth
     get_student_summaries() gives real students -- uploads, tokens, and
-    estimated cost, not just start time/duration/questions. duration_seconds
-    (already recorded to the second by log_demo_session_ended) doubles as
-    "time spent" here; there's no separate login/logout gap calculation to
-    do the way _get_time_spent_by_student() does for registered students,
-    since a demo account only ever has the one session. Each demo_sessions
+    estimated cost, not just start time/duration/questions. Each demo_sessions
     row corresponds to exactly one student_id (start_demo() creates a
     fresh account per /demo/start), so unlike the Students table there's
     no separate "Sessions" count to show.
     """
     cur.execute("""
-        SELECT id, student_id, to_char(started_at, 'Mon DD HH24:MI') as started,
+        SELECT id, student_id,
+               to_char((started_at AT TIME ZONE 'UTC') AT TIME ZONE %s, 'Mon DD HH24:MI') as started,
                duration_seconds, questions_asked, ended_reason
         FROM demo_sessions
         ORDER BY started_at DESC
         LIMIT 100
-    """)
+    """, (viewer_zone(),))
     rows = [dict(r) for r in cur.fetchall()]
     if not rows:
         return rows
@@ -437,8 +438,10 @@ def get_demo_session_summaries(cur):
                    GROUP BY student_id""", (sids,))
     uploads_by_id = {r["student_id"]: r["n"] for r in cur.fetchall()}
     token_usage = _get_token_usage_by_student(cur)
+    times = page_time_for(cur, sids)
     for r in rows:
         sid = r["student_id"]
+        r["duration_seconds"] = _demo_seconds(r, times)
         r["uploads"] = uploads_by_id.get(sid, 0)
         r["is_active"] = bool(active_by_id.get(sid, False))
         usage = token_usage.get(sid, {"tokens": 0, "cost_usd": 0.0})
@@ -448,67 +451,22 @@ def get_demo_session_summaries(cur):
 
 
 def get_total_token_usage(cur):
-    # Excludes demo accounts' token usage, same reasoning as
-    # compute_engagement_insights above -- this feeds the page's overall
-    # "Est. AI Cost" tile, meant to reflect real students. Demo's own
-    # token/cost usage is surfaced separately in the Demo Usage tab.
-    cur.execute("""
-        SELECT t.model, SUM(t.input_tokens) as input_tokens, SUM(t.output_tokens) as output_tokens,
-               SUM(t.cache_creation_input_tokens) as cache_creation_input_tokens,
-               SUM(t.cache_read_input_tokens) as cache_read_input_tokens
-        FROM token_usage t JOIN students s ON s.id = t.student_id
-        WHERE s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE
-        GROUP BY t.model
-    """)
-    total_tokens = 0
-    total_cost = 0.0
-    for r in cur.fetchall():
-        total_tokens += (r["input_tokens"] or 0) + (r["output_tokens"] or 0)
-        total_cost += estimate_cost_usd(
-            r["model"], r["input_tokens"], r["output_tokens"],
-            r["cache_creation_input_tokens"], r["cache_read_input_tokens"],
-        )
-    return {"total_tokens": total_tokens, "total_estimated_cost_usd": round(total_cost, 4)}
+    """AI cost of real students only."""
+    tokens, cost = _usage_total(cur, "JOIN students s ON s.id = t.student_id "
+                                     "WHERE s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE")
+    return {"total_tokens": tokens, "total_estimated_cost_usd": cost}
 
 
 def get_admin_token_usage(cur):
     """AI cost of admin accounts' own use, shown on its own tile because
     admins are left out of every other statistic."""
-    cur.execute("""
-        SELECT t.model, SUM(t.input_tokens) as input_tokens, SUM(t.output_tokens) as output_tokens,
-               SUM(t.cache_creation_input_tokens) as cache_creation_input_tokens,
-               SUM(t.cache_read_input_tokens) as cache_read_input_tokens
-        FROM token_usage t JOIN students s ON s.id = t.student_id
-        WHERE s.is_admin IS TRUE
-        GROUP BY t.model
-    """)
-    total_tokens = 0
-    total_cost = 0.0
-    for r in cur.fetchall():
-        total_tokens += (r["input_tokens"] or 0) + (r["output_tokens"] or 0)
-        total_cost += estimate_cost_usd(
-            r["model"], r["input_tokens"], r["output_tokens"],
-            r["cache_creation_input_tokens"], r["cache_read_input_tokens"],
-        )
-    return {"admin_tokens": total_tokens, "admin_estimated_cost_usd": round(total_cost, 4)}
+    tokens, cost = _usage_total(cur, "JOIN students s ON s.id = t.student_id WHERE s.is_admin IS TRUE")
+    return {"admin_tokens": tokens, "admin_estimated_cost_usd": cost}
 
 
 def get_all_token_usage(cur):
-    """AI cost of everyone together: students, admins and demos."""
-    cur.execute("""
-        SELECT model, SUM(input_tokens) as input_tokens, SUM(output_tokens) as output_tokens,
-               SUM(cache_creation_input_tokens) as cache_creation_input_tokens,
-               SUM(cache_read_input_tokens) as cache_read_input_tokens
-        FROM token_usage
-        GROUP BY model
-    """)
-    total_cost = 0.0
-    for r in cur.fetchall():
-        total_cost += estimate_cost_usd(
-            r["model"], r["input_tokens"], r["output_tokens"],
-            r["cache_creation_input_tokens"], r["cache_read_input_tokens"],
-        )
-    return {"all_estimated_cost_usd": round(total_cost, 4)}
+    """Everyone together: students, admins, demos and school lookups."""
+    return {"all_estimated_cost_usd": _usage_total(cur)[1]}
 
 
 def get_student_summaries(cur):
@@ -527,7 +485,7 @@ def get_student_summaries(cur):
         SELECT s.id, s.first_name, s.last_name, s.email, s.classification, s.major,
                COALESCE(NULLIF(s.university,''), 'Not set') as university,
                COALESCE(s.first_generation, FALSE) as first_generation,
-               to_char(s.created_at, 'Mon DD YYYY') as joined,
+               to_char((s.created_at AT TIME ZONE 'UTC') AT TIME ZONE %(zone)s, 'Mon DD YYYY') as joined,
                s.is_active, s.account_deleted_at, s.anonymized_at, s.email_verified,
                COALESCE(ec.sessions, 0) as sessions,
                COALESCE(ec.questions, 0) as questions,
@@ -538,19 +496,17 @@ def get_student_summaries(cur):
         LEFT JOIN doc_counts dc ON dc.student_id = s.id
         WHERE s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE
         ORDER BY s.created_at DESC
-    """)
+    """, {"zone": viewer_zone()})
     result = [dict(r) for r in cur.fetchall()]
     for r in result:
         r["account_deleted_at"] = r["account_deleted_at"].isoformat() if r["account_deleted_at"] else None
         r["anonymized_at"] = r["anonymized_at"].isoformat() if r["anonymized_at"] else None
-    time_spent = _get_time_spent_by_student(cur)
     page_time = get_page_time_summaries(cur)
     token_usage = _get_token_usage_by_student(cur)
     for r in result:
-        r["time_spent_minutes"] = time_spent.get(r["id"], 0)
         pt = page_time.get(r["id"], {})
         r["page_time_minutes"] = pt.get("page_time_minutes", 0)
-        r["active_sessions"] = pt.get("active_sessions", 0)
+        r["sessions"] = r["active_sessions"] = pt.get("active_sessions", 0)
         r["top_page"] = pt.get("top_page", "")
         usage = token_usage.get(r["id"], {"tokens": 0, "cost_usd": 0.0})
         r["total_tokens"] = usage["tokens"]
@@ -588,43 +544,32 @@ def compute_engagement_insights(cur):
         GROUP BY 1 ORDER BY students DESC""")
     out["by_university"] = [dict(r) for r in cur.fetchall()]
 
-    cur.execute("""
-        SELECT e.student_id, e.event_type, e.created_at, COALESCE(NULLIF(s.university,''),'Not set') as university
+    # A session is a visit to WINK, ended by 30 minutes away: the same
+    # measure as the Time Spent column.
+    cur.execute("""SELECT id, COALESCE(NULLIF(university,''),'Not set') as university FROM students
+                   WHERE is_demo IS NOT TRUE AND is_admin IS NOT TRUE""")
+    school_of = {r["id"]: r["university"] for r in cur.fetchall()}
+    totals = {}
+    for sid, d in _all_page_time(cur).items():
+        for key in (None, school_of.get(sid)):
+            v = totals.setdefault(key, [0, 0.0])
+            v[0] += d["session_count"]
+            v[1] += d["grand_total_minutes"]
+    average = lambda v: round(v[1] / v[0], 1) if v[0] else 0
+    out["total_sessions"] = totals.get(None, [0])[0]
+    out["avg_session_minutes"] = average(totals.get(None, [0, 0]))
+    out["avg_session_minutes_by_university"] = {u: average(v) for u, v in totals.items() if u is not None}
+    for row in out["by_university"]:
+        row["sessions"] = totals.get(row["university"], [0])[0]
+
+    # Of students who joined at least a week ago and have used WINK, the
+    # share who used it in two or more different weeks.
+    cur.execute(f"""
+        SELECT e.student_id, COUNT(DISTINCT date_trunc('week', {LOCAL_EVENT})) as weeks
         FROM events e JOIN students s ON s.id = e.student_id
         WHERE s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE
-        ORDER BY e.student_id, e.created_at ASC""")
-    rows = cur.fetchall()
-    sessions_by_student = {}
-    cur_session = None
-    for r in rows:
-        sid = r["student_id"]
-        if sid not in sessions_by_student:
-            sessions_by_student[sid] = []
-        if r["event_type"] in ("login", "account_created"):
-            cur_session = {"university": r["university"], "start": r["created_at"], "end": r["created_at"]}
-            sessions_by_student[sid].append(cur_session)
-        elif sessions_by_student[sid]:
-            sessions_by_student[sid][-1]["end"] = r["created_at"]
-
-    all_durations = []
-    durations_by_university = {}
-    for sid, sess_list in sessions_by_student.items():
-        for sess in sess_list:
-            mins = (sess["end"] - sess["start"]).total_seconds() / 60.0
-            mins = max(0.0, min(mins, 240.0))  
-            all_durations.append(mins)
-            durations_by_university.setdefault(sess["university"], []).append(mins)
-
-    out["avg_session_minutes"] = round(sum(all_durations) / len(all_durations), 1) if all_durations else 0
-    out["avg_session_minutes_by_university"] = {
-        u: round(sum(v) / len(v), 1) for u, v in durations_by_university.items()
-    }
-
-    cur.execute("""
-        SELECT e.student_id, COUNT(DISTINCT date_trunc('week', e.created_at)) as weeks
-        FROM events e JOIN students s ON s.id = e.student_id
-        WHERE s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE
-        GROUP BY e.student_id""")
+          AND s.created_at <= NOW() - INTERVAL '7 days'
+        GROUP BY e.student_id""", (config.APP_TIMEZONE,))
     week_rows = cur.fetchall()
     total_active = len(week_rows)
     returning = sum(1 for r in week_rows if r["weeks"] >= 2)
@@ -637,13 +582,16 @@ def compute_engagement_insights(cur):
         GROUP BY s.id, s.created_at""")
     gaps = [(r["first_q"] - r["joined"]).total_seconds() / 60.0 for r in cur.fetchall()]
     gaps = [g for g in gaps if g >= 0]
-    out["avg_minutes_to_first_question"] = round(sum(gaps) / len(gaps), 1) if gaps else None
+    # The middle value, so one student who first asks weeks later does not
+    # distort it.
+    out["avg_minutes_to_first_question"] = round(median(gaps), 1) if gaps else None
 
     cur.execute("""
-        SELECT EXTRACT(DOW FROM e.created_at)::int as dow, EXTRACT(HOUR FROM e.created_at)::int as hour, COUNT(*) as n
-        FROM events e JOIN students s ON s.id = e.student_id
-        WHERE e.event_type='question_asked' AND s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE
-        GROUP BY 1,2""")
+        SELECT EXTRACT(DOW FROM l.at)::int as dow, EXTRACT(HOUR FROM l.at)::int as hour, COUNT(*) as n
+        FROM (SELECT (e.created_at AT TIME ZONE 'UTC') AT TIME ZONE %s as at
+              FROM events e JOIN students s ON s.id = e.student_id
+              WHERE e.event_type='question_asked' AND s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE) l
+        GROUP BY 1,2""", (viewer_zone(),))
     grid = [[0]*24 for _ in range(7)]
     for r in cur.fetchall():
         grid[r["dow"]][r["hour"]] = r["n"]
@@ -653,9 +601,10 @@ def compute_engagement_insights(cur):
         SELECT d.due_date, COUNT(*) as n FROM deadlines d JOIN students s ON s.id = d.student_id
         WHERE d.due_date IS NOT NULL AND s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE GROUP BY d.due_date""")
     due_by_date = {r["due_date"]: r["n"] for r in cur.fetchall()}
-    cur.execute("""
-        SELECT DATE(e.created_at) as d, COUNT(*) as n FROM events e JOIN students s ON s.id = e.student_id
-        WHERE e.event_type='question_asked' AND s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE GROUP BY DATE(e.created_at)""")
+    cur.execute(f"""
+        SELECT ({LOCAL_EVENT})::date as d, COUNT(*) as n FROM events e JOIN students s ON s.id = e.student_id
+        WHERE e.event_type='question_asked' AND s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE GROUP BY 1""",
+        (config.APP_TIMEZONE,))
     q_by_date = {r["d"]: r["n"] for r in cur.fetchall()}
     spikes = []
     for due_date, n_due in due_by_date.items():

@@ -5,6 +5,7 @@ from .. import config
 from ..errors import log_error
 from ..extensions import generate_csrf_token, db_cursor
 from ..security import admin_page_required, admin_required
+from ..services.activity import viewer_zone
 from ..services.analytics import (anonymize_student_record, compute_engagement_insights,
                                    get_demo_session_summaries, get_demo_usage_stats, get_page_time_breakdown,
                                    get_page_time_by_session, get_page_distribution,
@@ -47,10 +48,6 @@ def analytics_data():
             # seeded fake activity. Demo has its own numbers on the Demo
             # Usage tab.
             cur.execute("""SELECT COUNT(*) as n FROM events e JOIN students s ON s.id=e.student_id
-                           WHERE e.event_type IN ('login','account_created') AND s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE""")
-            total_sess = cur.fetchone()["n"]
-
-            cur.execute("""SELECT COUNT(*) as n FROM events e JOIN students s ON s.id=e.student_id
                            WHERE e.event_type='question_asked' AND s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE""")
             total_q = cur.fetchone()["n"]
 
@@ -78,7 +75,7 @@ def analytics_data():
 
         return jsonify({
             "total_students": total_s,
-            "total_sessions": total_sess,
+            "total_sessions": sum(s["sessions"] for s in students),
             "total_questions": total_q,
             "total_uploads": total_up,
             "students": students,
@@ -105,9 +102,6 @@ def analytics_data_full():
             # activity) stick around indefinitely instead of getting
             # deleted at the end of each session. Demo has its own tab
             # with its own real numbers.
-            cur.execute("""SELECT COUNT(*) as n FROM events e JOIN students s ON s.id=e.student_id
-                           WHERE e.event_type IN ('login','account_created') AND s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE""")
-            total_sess = cur.fetchone()["n"]
             cur.execute("""SELECT COUNT(*) as n FROM events e JOIN students s ON s.id=e.student_id
                            WHERE e.event_type='question_asked' AND s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE""")
             total_q = cur.fetchone()["n"]
@@ -148,11 +142,11 @@ def analytics_data_full():
             # (student_conversations() below), so it doesn't need to also
             # be mixed into the real-students feed here.
             cur.execute("""
-                SELECT al.question, al.answer_text, to_char(al.created_at,'Mon DD HH24:MI') as ts,
+                SELECT al.question, al.answer_text, to_char((al.created_at AT TIME ZONE 'UTC') AT TIME ZONE %s,'Mon DD HH24:MI') as ts,
                        s.first_name, s.last_name, s.email, s.id as sid
                 FROM answer_logs al LEFT JOIN students s ON s.id = al.student_id
                 WHERE s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE OR s.id IS NULL
-                ORDER BY al.created_at DESC LIMIT 200""")
+                ORDER BY al.created_at DESC LIMIT 200""", (viewer_zone(),))
             conversations = [
                 {
                     "first_name": r.get("first_name", ""),
@@ -197,7 +191,6 @@ def analytics_data_full():
 
         return jsonify({
             "total_students": total_s,
-            "total_sessions": total_sess,
             "total_questions": total_q,
             "total_uploads": total_up,
             "total_deadlines": total_deadlines,
@@ -209,7 +202,7 @@ def analytics_data_full():
             "by_course": by_course,
             "demo_usage": demo_usage,
             "demo_sessions": demo_sessions,
-            **insights,
+            **insights,  # includes total_sessions
             **token_totals,
             **admin_usage,
             **all_usage,
@@ -232,10 +225,10 @@ def student_conversations(sid):
             # still holds the full answer text (see the comment in chat.py's
             # log_event("answer_given", ...) call for why).
             cur.execute("""
-                SELECT question, answer_text, to_char(created_at,'Mon DD HH24:MI') as ts
+                SELECT question, answer_text, to_char((created_at AT TIME ZONE 'UTC') AT TIME ZONE %s,'Mon DD HH24:MI') as ts
                 FROM answer_logs
                 WHERE student_id=%s
-                ORDER BY created_at ASC""", (sid,))
+                ORDER BY created_at ASC""", (viewer_zone(), sid))
             conversations = [
                 {"question": r["question"], "answer": r["answer_text"],
                  "ts": r["ts"]}
@@ -271,8 +264,8 @@ def analytics_waitlist():
             cur.execute("""SELECT email FROM students
                            WHERE is_demo IS NOT TRUE AND is_admin IS NOT TRUE AND account_deleted_at IS NULL AND anonymized_at IS NULL""")
             used = sum(1 for r in cur.fetchall() if (r["email"] or "").lower() not in config.ADMIN_EMAILS)
-            cur.execute("""SELECT email, first_name, university, to_char(created_at, 'Mon DD, YYYY') AS joined
-                           FROM waitlist ORDER BY created_at DESC""")
+            cur.execute("""SELECT email, first_name, university, to_char((created_at AT TIME ZONE 'UTC') AT TIME ZONE %s, 'Mon DD, YYYY') AS joined
+                           FROM waitlist ORDER BY created_at DESC""", (viewer_zone(),))
             rows = [dict(r) for r in cur.fetchall()]
         return jsonify({"used": used, "cap": config.MAX_REGISTRATIONS, "waitlist": rows})
     except Exception as e:

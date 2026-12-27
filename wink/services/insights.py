@@ -4,10 +4,11 @@ the per-student usage export. Everything here covers real (non-demo)
 students only."""
 import re
 
-from ..timeutil import utcnow_naive
+from ..timeutil import resolve_student_timezone, utcnow_naive
 
 from .. import config
-from .analytics import (_all_page_time, _get_time_spent_by_student, _get_token_usage_by_student,
+from .activity import to_local
+from .analytics import (_all_page_time, _get_token_usage_by_student,
                         safe_payload, PAGE_LABELS)
 
 INACTIVE_DAYS = 7
@@ -55,12 +56,14 @@ def get_deadline_followthrough(cur):
                           COUNT(*) AS past_due,
                           COUNT(*) FILTER (WHERE d.completed) AS completed,
                           COUNT(*) FILTER (WHERE d.completed AND d.completed_at IS NOT NULL
-                                           AND d.completed_at::date <= d.due_date) AS on_time,
+                                           AND ((d.completed_at AT TIME ZONE 'UTC') AT TIME ZONE
+                                                COALESCE(NULLIF(s.timezone,''), %(zone)s))::date <= d.due_date) AS on_time,
                           COUNT(*) FILTER (WHERE NOT d.completed) AS overdue_open
                    FROM deadlines d JOIN students s ON s.id = d.student_id
                    WHERE s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE AND d.is_personal IS NOT TRUE
-                     AND d.due_date IS NOT NULL AND d.due_date < CURRENT_DATE
-                   GROUP BY d.student_id""")
+                     AND d.due_date IS NOT NULL
+                     AND d.due_date < (NOW() AT TIME ZONE COALESCE(NULLIF(s.timezone,''), %(zone)s))::date
+                   GROUP BY d.student_id""", {"zone": config.APP_TIMEZONE})
     return {r["student_id"]: dict(r) for r in cur.fetchall()}
 
 
@@ -123,7 +126,7 @@ def get_insights_extra(cur):
             reasons.append(f"{overdue} past-due deadline{'s' if overdue != 1 else ''} not checked off")
         if reasons:
             check_on.append({"id": s["id"], "name": f"{s['first_name']} {s['last_name']}", "email": s["email"],
-                             "last_active": la.strftime("%b %d") if la else "Never",
+                             "last_active": to_local(la).strftime("%b %d") if la else "Never",
                              "days_inactive": days, "overdue_open": overdue, "reasons": reasons})
     check_on.sort(key=lambda x: (-x["days_inactive"], -x["overdue_open"]))
 
@@ -155,7 +158,7 @@ def get_insights_extra(cur):
                      for k, v in topic_counts.items()), key=lambda x: -x["n"])
 
     # ---- 7. practice results by course ----
-    cur.execute("""SELECT e.payload, e.created_at FROM events e JOIN students s ON s.id = e.student_id
+    cur.execute("""SELECT e.payload, e.created_at, s.timezone FROM events e JOIN students s ON s.id = e.student_id
                    WHERE s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE AND e.event_type = 'practice_attempt'
                    ORDER BY e.created_at ASC""")
     by_course = {}
@@ -164,7 +167,7 @@ def get_insights_extra(cur):
         if p.get("seeded"):
             continue
         c = p.get("course") or "Unknown course"
-        wk = r["created_at"].strftime("%Y-W%W")
+        wk = to_local(r["created_at"], resolve_student_timezone(r)).strftime("%G-W%V")
         b = by_course.setdefault(c, {"course": c, "attempts": 0, "correct": 0, "weeks": {}})
         b["attempts"] += 1
         b["correct"] += 1 if p.get("correct") else 0
@@ -188,11 +191,15 @@ def get_insights_extra(cur):
     usage = _get_token_usage_by_student(cur)
     total_cost = sum(v["cost_usd"] for sid, v in usage.items() if sid in set(ids))
     users_with_cost = sum(1 for sid, v in usage.items() if sid in set(ids) and v["cost_usd"] > 0)
-    cur.execute("""SELECT MIN(t.created_at) AS first FROM token_usage t JOIN students s ON s.id = t.student_id
-                   WHERE s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE""")
-    first_use = cur.fetchone()["first"]
-    weeks = max(1.0, (now - first_use).days / 7.0) if first_use else 1.0
-    per_student_week = (total_cost / users_with_cost / weeks) if users_with_cost else 0.0
+    # Each student counts only for the weeks since their own first use, so
+    # someone who joined yesterday does not pull the average down.
+    cur.execute("""SELECT t.student_id, MIN(t.created_at) AS first FROM token_usage t
+                   WHERE t.student_id = ANY(%s) GROUP BY t.student_id""", (ids,))
+    firsts = {r["student_id"]: r["first"] for r in cur.fetchall()}
+    student_weeks = sum(max(1.0, (now - first).days / 7.0)
+                        for sid, first in firsts.items() if usage.get(sid, {}).get("cost_usd", 0) > 0)
+    weeks = max(1.0, (now - min(firsts.values())).days / 7.0) if firsts else 1.0
+    per_student_week = total_cost / student_weeks if student_weeks else 0.0
     cost = {
         "total_cost": round(total_cost, 2), "students_using_ai": users_with_cost, "weeks": round(weeks, 1),
         "per_student_per_week": round(per_student_week, 4),
@@ -209,13 +216,11 @@ def get_export_rows(cur, anonymize=True):
     """One row per real student for the engagement export (CSV). Every
     student is included."""
     students = _real_students(cur)
-    time_spent = _get_time_spent_by_student(cur)
     usage = _get_token_usage_by_student(cur)
     follow = get_deadline_followthrough(cur)
     practice = get_practice_by_student(cur)
 
     cur.execute("""SELECT e.student_id,
-                          COUNT(*) FILTER (WHERE e.event_type IN ('login','account_created')) AS sessions,
                           COUNT(*) FILTER (WHERE e.event_type = 'question_asked') AS questions,
                           COUNT(*) FILTER (WHERE e.event_type = 'file_uploaded') AS uploads,
                           MAX(e.created_at) AS last
@@ -248,14 +253,12 @@ def get_export_rows(cur, anonymize=True):
             "major": s.get("major") or "",
             "first_generation": "yes" if s.get("first_generation") else "no",
             "university": s.get("university") or "",
-            "joined": s["created_at"].strftime("%Y-%m-%d") if s.get("created_at") else "",
-            "last_active": c["last"].strftime("%Y-%m-%d") if c.get("last") else "",
-            "sessions": c.get("sessions", 0),
+            "joined": to_local(s["created_at"]).strftime("%Y-%m-%d") if s.get("created_at") else "",
+            "last_active": to_local(c["last"]).strftime("%Y-%m-%d") if c.get("last") else "",
+            "sessions": pt["session_count"],
             "questions": c.get("questions", 0),
             "uploads": c.get("uploads", 0),
-            "time_spent_minutes": time_spent.get(sid, 0),
-            "time_on_pages_minutes": pt["grand_total_minutes"],
-            "active_sessions": pt["session_count"],
+            "time_spent_minutes": pt["grand_total_minutes"],
         })
         for k in page_keys:
             row[f"minutes_{PAGE_LABELS.get(k, k).lower().replace(' ', '_')}"] = page_min.get(k, 0)

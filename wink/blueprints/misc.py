@@ -9,6 +9,7 @@ from .. import config
 from ..errors import log_error
 from ..extensions import csrf, db_cursor, generate_csrf_token
 from ..security import admin_page_required, login_required, page_login_required, rate_limited
+from ..services.activity import record, viewer_zone
 from ..services.analytics import log_event
 from ..services.campus_resources import refresh_all_known_resources
 from ..services.cron import cron_job
@@ -208,13 +209,35 @@ def report_problem():
     return jsonify({"success": True})
 
 
+ACTIVITY_PAGES = {
+    "/dashboard": "dashboard", "/documents": "documents", "/documents-page": "documents",
+    "/calendar-page": "calendar", "/chat-page": "chat", "/practice-page": "practice",
+    "/grades-page": "grades", "/progress-page": "progress", "/wrapped-page": "wrapped",
+    "/manual": "manual", "/analytics-page": "analytics", "/admin-page": "admin_hub",
+}
+
+
+@bp.route("/activity", methods=["POST"])
+@login_required
+def activity():
+    """Time-on-screen reports from static/js/activity.js."""
+    data = request.get_json(silent=True) or {}
+    page = ACTIVITY_PAGES.get(str(data.get("path", "")))
+    visit = str(data.get("visit", ""))[:32]
+    seconds = data.get("seconds")
+    if page and visit and isinstance(seconds, int):
+        with db_cursor(commit=True) as cur:
+            record(cur, g.student["id"], visit, page, seconds)
+    return "", 204
+
+
 @bp.route("/problem-reports")
 @admin_page_required
 def problem_reports():
     with db_cursor() as cur:
-        cur.execute("""SELECT e.payload, to_char(e.created_at,'Mon DD YYYY HH24:MI') AS ts, s.email
+        cur.execute("""SELECT e.payload, to_char((e.created_at AT TIME ZONE 'UTC') AT TIME ZONE %s,'Mon DD YYYY HH24:MI') AS ts, s.email
                        FROM events e LEFT JOIN students s ON s.id = e.student_id
-                       WHERE e.event_type = 'problem_report' ORDER BY e.id DESC LIMIT 200""")
+                       WHERE e.event_type = 'problem_report' ORDER BY e.id DESC LIMIT 200""", (viewer_zone(),))
         rows = [dict(r) for r in cur.fetchall()]
     for r in rows:
         if isinstance(r["payload"], str):

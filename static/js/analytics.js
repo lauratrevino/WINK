@@ -1,4 +1,6 @@
     let analyticsData = null;
+    // Dates and times are shown in the time zone of whoever is looking.
+    const tzQuery = '?tz=' + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || '');
 
     function switchTab(name) {
       document.querySelectorAll('.tab-btn').forEach((b, i) => {
@@ -279,7 +281,7 @@
 
     async function loadData() {
       try {
-        const res = await fetch('/analytics-data-full');
+        const res = await fetch('/analytics-data-full' + tzQuery);
         const d = await res.json();
         if (d.error) { winkToast('Error: ' + d.error, true); return; }
         analyticsData = d;
@@ -365,7 +367,7 @@
         [fmt(d.avg_session_minutes) + (d.avg_session_minutes ? ' min' : ''), 'Avg Session'],
         [d.total_sessions ? Math.round((d.total_questions / d.total_sessions) * 10) / 10 : '—', 'Questions / Session'],
         [fmt(d.retention_pct) + (d.retention_pct !== undefined ? '%' : ''), 'Retention (2+ weeks)'],
-        [d.avg_minutes_to_first_question === null ? 'n/a' : fmt(d.avg_minutes_to_first_question) + ' min', 'Time to First Question'],
+        [d.avg_minutes_to_first_question === null ? 'n/a' : fmt(d.avg_minutes_to_first_question) + ' min', 'Typical Time to First Question'],
         [fmt(d.general_doc_availability_pct) + '%', 'Questions w/ General Docs'],
       ];
       box.innerHTML = items.map(([val, label]) => `
@@ -459,7 +461,7 @@
       const body = document.getElementById('wl-body');
       if (!body) return;
       try {
-        const res = await fetch('/analytics-waitlist');
+        const res = await fetch('/analytics-waitlist' + tzQuery);
         const d = await res.json();
         if (!res.ok || d.error) throw new Error(d.error || 'Could not load the waitlist.');
         document.getElementById('wl-capacity').textContent = d.cap
@@ -598,7 +600,6 @@
           <td>${s.sessions}</td>
           <td><span class="badge badge-orange">${s.questions}</span></td>
           <td>${s.uploads}</td>
-          <td class="muted-cell">${formatTimeSpent(s.time_spent_minutes)}</td>
           <td><button type="button" class="time-by-page-btn" data-id="${s.id}" title="See time on each page, by session">${pageTime(s.page_time_minutes)} ▸</button></td>
           <td>${escapeHtml(s.top_page || '—')}</td>
           <td>${s.deadlines_past_due ? `${s.deadlines_completed} of ${s.deadlines_past_due}` : '—'}</td>
@@ -612,7 +613,6 @@
           <td>${sum('sessions')}</td>
           <td>${sum('questions')}</td>
           <td>${sum('uploads')}</td>
-          <td>${formatTimeSpent(sum('time_spent_minutes'))}</td>
           <td>${pageTime(sum('page_time_minutes'))}</td>
           <td></td>
           <td>${sum('deadlines_past_due') ? `${sum('deadlines_completed')} of ${sum('deadlines_past_due')}` : ''}</td>
@@ -670,17 +670,13 @@
           <tfoot><tr><td>${totalLabel}</td><td>${pages.reduce((n, p) => n + p.visits, 0)}</td><td>${mins(total)}</td></tr></tfoot>
         </table>`;
       try {
-        const res = await fetch(`/student-page-time/${sid}`);
+        const res = await fetch(`/student-page-time/${sid}${tzQuery}`);
         const data = await res.json();
         if (!res.ok || data.error) throw new Error(data.error || 'Could not load');
         if (!data.sessions.length) {
           body.innerHTML = '<p class="demo-convo-empty">No page visits recorded for this student yet.</p>';
           return;
         }
-        const when = s => {
-          const d = new Date(s.start_iso);
-          return isNaN(d) ? s.start : d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
-        };
         body.innerHTML = `
           <div class="tbp-summary">
             <div><span class="tbp-big">${mins(data.grand_total_minutes)}</span><span class="tbp-sub">total time on all pages</span></div>
@@ -691,10 +687,10 @@
           <div class="tbp-section-title">By session (newest first)</div>
           ${data.sessions.map(s => `
             <details class="tbp-session">
-              <summary><span>${escapeHtml(when(s))}</span><span class="tbp-session-total">${mins(s.total_minutes)}</span></summary>
+              <summary><span>${escapeHtml(s.start)}</span><span class="tbp-session-total">${mins(s.total_minutes)}</span></summary>
               ${pageTable(s.pages, 'Session total', s.total_minutes)}
             </details>`).join('')}
-          <p class="tbp-note">A new session starts at each sign-in or after 30 minutes with no activity. Time on a page runs until the student opens another page, including everything they do there. Time after their last action in a session isn't known, so it isn't counted.</p>`;
+          <p class="tbp-note">Time counts only while a WINK page is on screen and being used. It stops after 5 minutes with no mouse, keyboard or touch activity. A new session starts after 30 minutes away. Activity from before this measurement began is estimated.</p>`;
       } catch (e) {
         body.innerHTML = `<p class="demo-convo-error">${escapeHtml(e.message || 'Could not load time by page.')}</p>`;
       }
@@ -729,7 +725,7 @@
       const body = overlay.querySelector('#demo-convo-body');
       body.innerHTML = '<p class="demo-convo-loading">Loading…</p>';
       try {
-        const res = await fetch(`/student-conversations/${sid}`);
+        const res = await fetch(`/student-conversations/${sid}${tzQuery}`);
         const data = await res.json();
         const convos = data.conversations || [];
         const pages = data.pages || [];

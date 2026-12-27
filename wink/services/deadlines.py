@@ -6,7 +6,7 @@ from .. import config
 from ..errors import log_error
 from ..extensions import db_cursor, anthropic_client
 from ..timeutil import relative_day_label
-from .analytics import log_token_usage
+from .analytics import log_token_usage, student_zone
 from .json_utils import parse_json_array, strip_json_fence
 
 
@@ -328,7 +328,8 @@ def get_upcoming_deadlines(sid, days_ahead=14, confirmed_only=False):
             query += " AND status IN ('confirmed','corrected')"
         query += " ORDER BY due_date ASC"
         with db_cursor() as cur:
-            cur.execute(query, (sid, config.APP_TIMEZONE, config.APP_TIMEZONE, days_ahead))
+            zone = student_zone(cur, sid)
+            cur.execute(query, (sid, zone, zone, days_ahead))
             rows = [dict(r) for r in cur.fetchall()]
         for r in rows:
             r["due_date"] = r["due_date"].isoformat()
@@ -365,9 +366,11 @@ def build_study_plan(sid, weeks_ahead=4):
     # Local timezone, not UTC — see the note on extract_deadlines() above;
     # "this week" needs to mean the same thing here as it does everywhere
     # else deadlines are grouped by week.
-    today = datetime.now(ZoneInfo(config.APP_TIMEZONE)).date()
+    with db_cursor() as cur:
+        zone = student_zone(cur, sid)
+    today = datetime.now(ZoneInfo(zone)).date()
     rows = [r for r in get_all_deadlines(sid) if r.get("due_date")]
-    due_questions = get_due_questions(sid, limit=200)
+    due_questions = get_due_questions(sid, limit=200, tz=zone)
 
     weeks = []
     for w in range(weeks_ahead):

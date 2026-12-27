@@ -3,29 +3,30 @@ from datetime import timedelta
 from .. import config
 from ..errors import log_error
 from ..extensions import db_cursor
+from .analytics import student_zone
 from .course_colors import ensure_course_colors
 
 
-def _active_days_and_questions(cur, student_id, days_back):
+def _active_days_and_questions(cur, student_id, days_back, zone):
     cur.execute("""
-        SELECT COUNT(DISTINCT DATE(created_at)) as active_days,
+        SELECT COUNT(DISTINCT ((created_at AT TIME ZONE 'UTC') AT TIME ZONE %s)::date) as active_days,
                COUNT(*) FILTER (WHERE event_type = 'question_asked') as questions_asked
         FROM events
-        WHERE student_id = %s AND created_at >= NOW() - (%s * INTERVAL '1 day')
-    """, (student_id, days_back))
+        WHERE student_id = %s AND ((created_at AT TIME ZONE 'UTC') AT TIME ZONE %s)::date > (NOW() AT TIME ZONE %s)::date - %s::int
+    """, (zone, student_id, zone, zone, days_back))
     row = cur.fetchone()
     return row["active_days"] or 0, row["questions_asked"] or 0
 
 
-def _completion_stats(cur, student_id):
+def _completion_stats(cur, student_id, zone):
     cur.execute("""
         SELECT COUNT(*) as total,
                COUNT(*) FILTER (WHERE completed) as completed,
                COUNT(*) FILTER (WHERE completed AND completed_at IS NOT NULL
-                                 AND completed_at::date <= due_date) as on_time
+                                 AND ((completed_at AT TIME ZONE 'UTC') AT TIME ZONE %s)::date <= due_date) as on_time
         FROM deadlines
         WHERE student_id = %s AND due_date IS NOT NULL
-    """, (student_id,))
+    """, (zone, student_id))
     return dict(cur.fetchone())
 
 
@@ -60,7 +61,7 @@ def _practice_stats(cur, student_id):
     return row
 
 
-def _daily_activity(cur, student_id, days_back=14, account_created=None):
+def _daily_activity(cur, student_id, zone, days_back=14, account_created=None):
     # created_at is stored as a naive TIMESTAMP populated by the server's
     # own NOW() (UTC on this host), while the app's whole sense of "today"
     # is config.APP_TIMEZONE (Mountain Time) — see the identical note in
@@ -73,24 +74,25 @@ def _daily_activity(cur, student_id, days_back=14, account_created=None):
     cur.execute("""
         SELECT DATE_TRUNC('day', (created_at AT TIME ZONE 'UTC') AT TIME ZONE %s)::date as day, COUNT(*) as n
         FROM events
-        WHERE student_id = %s AND created_at >= NOW() - (%s * INTERVAL '1 day')
+        WHERE student_id = %s AND ((created_at AT TIME ZONE 'UTC') AT TIME ZONE %s)::date > (NOW() AT TIME ZONE %s)::date - %s::int
         GROUP BY day
         ORDER BY day ASC
-    """, (config.APP_TIMEZONE, student_id, days_back))
+    """, (zone, student_id, zone, zone, days_back))
     rows = [{"date": r["day"].isoformat(), "count": r["n"]} for r in cur.fetchall()]
     if account_created:
         rows = [r for r in rows if r["date"] >= account_created]
     return rows
 
 
-def _weekly_activity(cur, student_id, weeks_back=6, account_created=None):
+def _weekly_activity(cur, student_id, zone, weeks_back=6, account_created=None):
     cur.execute("""
         SELECT DATE_TRUNC('week', (created_at AT TIME ZONE 'UTC') AT TIME ZONE %s)::date as week_start, COUNT(*) as n
         FROM events
-        WHERE student_id = %s AND created_at >= NOW() - (%s * INTERVAL '1 week')
+        WHERE student_id = %s AND (created_at AT TIME ZONE 'UTC') AT TIME ZONE %s
+              >= DATE_TRUNC('week', NOW() AT TIME ZONE %s) - ((%s - 1) * INTERVAL '1 week')
         GROUP BY week_start
         ORDER BY week_start ASC
-    """, (config.APP_TIMEZONE, student_id, weeks_back))
+    """, (zone, student_id, zone, zone, weeks_back))
     rows = [{"week_start": r["week_start"].isoformat(), "count": r["n"]} for r in cur.fetchall()]
     if account_created:
         # An ISO week is labeled by its Monday even if the account was
@@ -104,14 +106,15 @@ def _weekly_activity(cur, student_id, weeks_back=6, account_created=None):
     return rows
 
 
-def _monthly_activity(cur, student_id, months_back=6, account_created=None):
+def _monthly_activity(cur, student_id, zone, months_back=6, account_created=None):
     cur.execute("""
         SELECT DATE_TRUNC('month', (created_at AT TIME ZONE 'UTC') AT TIME ZONE %s)::date as month_start, COUNT(*) as n
         FROM events
-        WHERE student_id = %s AND created_at >= NOW() - (%s * INTERVAL '1 month')
+        WHERE student_id = %s AND (created_at AT TIME ZONE 'UTC') AT TIME ZONE %s
+              >= DATE_TRUNC('month', NOW() AT TIME ZONE %s) - ((%s - 1) * INTERVAL '1 month')
         GROUP BY month_start
         ORDER BY month_start ASC
-    """, (config.APP_TIMEZONE, student_id, months_back))
+    """, (zone, student_id, zone, zone, months_back))
     rows = [{"month": r["month_start"].strftime("%Y-%m"), "count": r["n"]} for r in cur.fetchall()]
     if account_created:
         account_month = account_created[:7]
@@ -125,7 +128,7 @@ def _iso_week_start(date_str):
     return (d - timedelta(days=d.weekday())).isoformat()
 
 
-def _weekly_questions_this_vs_last(cur, student_id):
+def _weekly_questions_this_vs_last(cur, student_id, zone):
     # Same UTC-vs-local-timezone fix as the activity buckets above: compare
     # each event's Denver-local week bucket against Denver-local "this
     # week", rather than truncating created_at and NOW() as if both were
@@ -139,18 +142,18 @@ def _weekly_questions_this_vs_last(cur, student_id):
                               AND DATE_TRUNC('week', (created_at AT TIME ZONE 'UTC') AT TIME ZONE %s)
                                   = DATE_TRUNC('week', NOW() AT TIME ZONE %s) - INTERVAL '7 days') as last_week
         FROM events WHERE student_id = %s
-    """, (config.APP_TIMEZONE, config.APP_TIMEZONE, config.APP_TIMEZONE, config.APP_TIMEZONE, student_id))
+    """, (zone, zone, zone, zone, student_id))
     row = cur.fetchone()
     return row["this_week"] or 0, row["last_week"] or 0
 
 
-def _completed_this_week(cur, student_id):
+def _completed_this_week(cur, student_id, zone):
     cur.execute("""
         SELECT COUNT(*) as n FROM deadlines
         WHERE student_id = %s AND completed
         AND DATE_TRUNC('week', (completed_at AT TIME ZONE 'UTC') AT TIME ZONE %s)
             = DATE_TRUNC('week', NOW() AT TIME ZONE %s)
-    """, (student_id, config.APP_TIMEZONE, config.APP_TIMEZONE))
+    """, (student_id, zone, zone))
     return cur.fetchone()["n"] or 0
 
 
@@ -167,17 +170,17 @@ def _generate_noticed_insights(this_week_q, last_week_q, completed_this_week):
     return notes[:3]
 
 
-def _by_course_breakdown(cur, student_id):
+def _by_course_breakdown(cur, student_id, zone):
     cur.execute("""
         SELECT course,
                COUNT(*) as total,
                COUNT(*) FILTER (WHERE completed) as completed,
                COUNT(*) FILTER (WHERE completed AND completed_at IS NOT NULL
-                                 AND completed_at::date <= due_date) as on_time
+                                 AND ((completed_at AT TIME ZONE 'UTC') AT TIME ZONE %s)::date <= due_date) as on_time
         FROM deadlines
         WHERE student_id = %s AND due_date IS NOT NULL AND is_personal IS NOT TRUE
         GROUP BY course
-    """, (student_id,))
+    """, (zone, student_id))
     by_course = {r["course"]: {"course": r["course"], "total": r["total"], "completed": r["completed"],
                                 "on_time": r["on_time"], "practice_total": 0, "practice_attempted": 0,
                                 "avg_streak": 0.0}
@@ -226,24 +229,25 @@ def get_progress_summary(student_id, days_back=30):
         return empty
     try:
         with db_cursor() as cur:
+            zone = student_zone(cur, student_id)
             cur.execute("SELECT (created_at AT TIME ZONE 'UTC') AT TIME ZONE %s AS created_local "
-                        "FROM students WHERE id = %s", (config.APP_TIMEZONE, student_id))
+                        "FROM students WHERE id = %s", (zone, student_id))
             created_row = cur.fetchone()
             # Used only to trim bars for weeks/months that started before the
             # account existed (see _weekly_activity/_monthly_activity above) —
             # not to change any of the other stats below.
             account_created = created_row["created_local"].date().isoformat() if created_row and created_row["created_local"] else None
 
-            active_days, questions_asked = _active_days_and_questions(cur, student_id, days_back)
-            completion = _completion_stats(cur, student_id)
+            active_days, questions_asked = _active_days_and_questions(cur, student_id, days_back, zone)
+            completion = _completion_stats(cur, student_id, zone)
             organization = _organization_stats(cur, student_id, days_back)
             practice = _practice_stats(cur, student_id)
-            daily = _daily_activity(cur, student_id, account_created=account_created)
-            weekly = _weekly_activity(cur, student_id, account_created=account_created)
-            monthly = _monthly_activity(cur, student_id, account_created=account_created)
-            this_week_q, last_week_q = _weekly_questions_this_vs_last(cur, student_id)
-            completed_this_week = _completed_this_week(cur, student_id)
-            by_course = _by_course_breakdown(cur, student_id)
+            daily = _daily_activity(cur, student_id, zone, account_created=account_created)
+            weekly = _weekly_activity(cur, student_id, zone, account_created=account_created)
+            monthly = _monthly_activity(cur, student_id, zone, account_created=account_created)
+            this_week_q, last_week_q = _weekly_questions_this_vs_last(cur, student_id, zone)
+            completed_this_week = _completed_this_week(cur, student_id, zone)
+            by_course = _by_course_breakdown(cur, student_id, zone)
 
         noticed = _generate_noticed_insights(this_week_q, last_week_q, completed_this_week)
 
@@ -292,6 +296,9 @@ def get_student_progress(student_id, days_back=30):
                     FROM deadlines WHERE student_id = %s
                 """, (student_id,))
                 row = cur.fetchone()
+                cur.execute("""SELECT COUNT(*) as n FROM deadlines WHERE student_id = %s AND completed
+                               AND completed_at >= NOW() - (%s * INTERVAL '1 day')""", (student_id, days_back))
+                snapshot["deadlines_completed"] = cur.fetchone()["n"]
             if row:
                 trend = _trend_label(row["recent"] or 0, row["previous"] or 0)
         except Exception as e:
