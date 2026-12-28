@@ -177,7 +177,7 @@
         title: 'Anonymize this student?',
         message: "This is IRREVERSIBLE. Their name and email are replaced with a label, " +
           "they can't log in again, and their files, chats, deadlines, practice and " +
-          "grade entries are deleted. Only activity counts are kept.",
+          "grade entries are deleted. Only activity counts, school, classification, major, first-generation answer, language and time zone are kept.",
         confirmLabel: 'Anonymize',
         danger: true
       });

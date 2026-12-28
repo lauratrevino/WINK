@@ -75,7 +75,7 @@
     function onScoreChanged() {
       if (mode === 'actual') {
         syncActualFromRows();
-        const course = currentCourseName();
+        const course = currentCourse;
         if (course) saveScores(course, actualScoresByCategory);
       } else {
         whatIfScoresByCategory = {};
@@ -145,24 +145,36 @@
       scheduleSaveWeights();
     }
 
+    let pendingSave = null; // the course and rows as they were when edited
+
     function scheduleSaveWeights() {
       clearTimeout(saveTimer);
-      saveTimer = setTimeout(saveWeightsNow, 700);
-    }
-
-    async function saveWeightsNow() {
-      const course = currentCourseName();
+      const course = currentCourse || currentCourseName();
       if (!course) return;
       const weights = getRows()
         .filter(r => r.category && !isNaN(r.weight) && r.weight > 0)
         .map(r => ({ category: r.category, weight: r.weight }));
+      pendingSave = { course, weights };
+      saveTimer = setTimeout(saveWeightsNow, 700);
+    }
+
+    async function saveWeightsNow() {
+      clearTimeout(saveTimer);
+      const save = pendingSave;
+      pendingSave = null;
+      if (!save) return;
       try {
-        await fetch('/save-grading-weights', {
+        const res = await fetch('/save-grading-weights', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ course, weights }),
+          body: JSON.stringify(save),
         });
-      } catch (e) {  }
+        if (res.ok) { hideExtractMessage(); return; }
+        const data = await res.json().catch(() => ({}));
+        showExtractMessage(`Not saved for ${save.course}: ${data.error || 'please try again.'}`);
+      } catch (e) {
+        showExtractMessage(`Not saved for ${save.course}. Check your connection and try again.`);
+      }
     }
 
     function recompute() {
@@ -287,6 +299,7 @@
     }
 
     async function loadCourse(course) {
+      const saving = saveWeightsNow(); // finish the last course's edit first
       currentCourse = course;
       clearTable();
       hideExtractMessage();
@@ -298,11 +311,14 @@
         return;
       }
       let weights = [];
+      await saving;
       try {
         const res = await fetch(`/grading-weights?course=${encodeURIComponent(course)}`);
         const data = await res.json();
         weights = data.weights || [];
       } catch (e) { console.error('grading-weights fetch error', e); }
+      if (currentCourse !== course) return; // the student already switched again
+      clearTable();
 
       if (weights.length === 0) {
         document.getElementById('weights-card').style.display = 'none';
@@ -334,6 +350,7 @@
           body: JSON.stringify({ course }),
         });
         const data = await res.json();
+        if (currentCourseName() !== course) return;
         if (!res.ok) {
           showExtractMessage(data.error || 'Something went wrong extracting weights.');
           if (data.retry_after) btn.textContent = `Wait ${Math.ceil(data.retry_after)}s…`;

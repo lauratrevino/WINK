@@ -9,7 +9,7 @@ from ..services.activity import viewer_zone
 from ..services.analytics import (anonymize_student_record, compute_engagement_insights,
                                    get_demo_session_summaries, get_demo_usage_stats, get_page_time_breakdown,
                                    get_page_time_by_session, get_page_distribution,
-                                   get_student_summaries, get_total_token_usage, get_admin_token_usage, get_all_token_usage, log_event, safe_payload)
+                                   get_student_summaries, get_total_token_usage, get_admin_token_usage, get_all_token_usage, log_event)
 from ..services.demo import purge_demo_data_before_today
 from ..services.insights import get_deadline_followthrough, get_export_rows, get_insights_extra
 from ..services.health import run_health_checks, overall_status
@@ -29,64 +29,6 @@ def analytics_page():
     except Exception as e:
         log_error("admin.analytics_page", e)
         return f"<h2>Something went wrong</h2><p>Please try again, or <form method='POST' action='/logout' style='display:inline'><input type='hidden' name='csrf_token' value='{generate_csrf_token()}'><button type='submit' style='background:none;border:none;padding:0;color:#0645AD;text-decoration:underline;cursor:pointer;font:inherit;'>log out</button></form> and back in.</p>", 500
-
-
-@bp.route("/analytics-data")
-@admin_required
-def analytics_data():
-    try:
-        if not config.DB_URL: return jsonify({"error": "No database"}), 500
-        with db_cursor() as cur:
-            cur.execute("SELECT COUNT(*) as n FROM students WHERE is_demo IS NOT TRUE AND is_admin IS NOT TRUE")
-            total_s = cur.fetchone()["n"]
-
-            # These three are scoped to
-            # real students (JOIN + is_demo filter) for the same reason as
-            # compute_engagement_insights in services/analytics.py: demo
-            # accounts are never deleted now, so an unfiltered COUNT(*)
-            # here would keep growing to include every demo session's
-            # seeded fake activity. Demo has its own numbers on the Demo
-            # Usage tab.
-            cur.execute("""SELECT COUNT(*) as n FROM events e JOIN students s ON s.id=e.student_id
-                           WHERE e.event_type='question_asked' AND s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE""")
-            total_q = cur.fetchone()["n"]
-
-            cur.execute("""SELECT COUNT(*) as n FROM events e JOIN students s ON s.id=e.student_id
-                           WHERE e.event_type='file_uploaded' AND s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE""")
-            total_up = cur.fetchone()["n"]
-
-            students = get_student_summaries(cur)
-            _follow = get_deadline_followthrough(cur)
-            for _s in students:
-                _f = _follow.get(_s["id"], {})
-                _s["deadlines_past_due"] = _f.get("past_due", 0)
-                _s["deadlines_completed"] = _f.get("completed", 0)
-                _s["deadlines_on_time"] = _f.get("on_time", 0)
-
-
-            cur.execute("SELECT major, COUNT(*) as n FROM students WHERE is_demo IS NOT TRUE AND is_admin IS NOT TRUE GROUP BY major ORDER BY n DESC")
-            by_major = [dict(r) for r in cur.fetchall()]
-            page_distribution = get_page_distribution(cur)
-
-            cur.execute("SELECT classification, COUNT(*) as n FROM students WHERE is_demo IS NOT TRUE AND is_admin IS NOT TRUE GROUP BY classification ORDER BY n DESC")
-            by_class = [dict(r) for r in cur.fetchall()]
-
-            token_totals = get_total_token_usage(cur)
-
-        return jsonify({
-            "total_students": total_s,
-            "total_sessions": sum(s["sessions"] for s in students),
-            "total_questions": total_q,
-            "total_uploads": total_up,
-            "students": students,
-            "by_major": by_major,
-            "page_distribution": page_distribution,
-            "by_class": by_class,
-            **token_totals,
-        })
-    except Exception as e:
-        log_error("admin.analytics_data", e)
-        return jsonify({"error": "Something went wrong on our end. Please try again."}), 500
 
 
 @bp.route("/analytics-data-full")

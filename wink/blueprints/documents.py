@@ -14,7 +14,7 @@ from ..services.analytics import log_event
 from ..services.course_colors import ensure_course_colors, purge_course_data_if_gone
 from ..services.vision import vision_available
 from ..services.deadlines import extract_deadlines, insert_deadlines
-from ..services.documents import (
+from ..services.documents import (read_status, 
     extract_text, get_docs, get_global_docs, group_docs_by_course,
     invalidate_global_docs_cache, invalidate_student_docs_cache,
     store_document_chunks,
@@ -117,6 +117,8 @@ def upload_file():
                 if os.path.exists(tmp_path):
                     try: os.remove(tmp_path)
                     except Exception as e: log_error("documents.upload.tmp_cleanup", e)
+            if read_status(content) == "failed":
+                return jsonify({"error": "WINK couldn't read that file. Try a clearer copy or a different format."}), 400
             content = content[:config.MAX_TEMP_DOC_CHARS]
             log_event(s["id"], "temp_file_used", {"name": file.filename, "chars": len(content)})
             return jsonify({
@@ -158,7 +160,7 @@ def upload_file():
                 # cap. Same pattern already used for rate limiting in
                 # security.py; released automatically on commit/rollback.
                 cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (f"upload-count:{s['id']}",))
-                cur.execute("""SELECT id, filename FROM documents
+                cur.execute("""SELECT id, filename, content FROM documents
                                WHERE student_id=%s AND lower(course)=lower(%s)
                                AND crn=%s AND lower(orig_name)=lower(%s)""",
                             (s["id"], course, crn, file.filename))
@@ -189,6 +191,9 @@ def upload_file():
             size = os.path.getsize(path)
             content = extract_text(path, orig)
             logger.info("UPLOAD: %s → %d chars extracted", orig, len(content))
+            if existing and read_status(content) == "failed" and read_status(existing.get("content")) != "failed":
+                os.remove(path)
+                return jsonify({"error": "WINK couldn't read the new file, so your earlier copy was kept."}), 400
             if config.DB_URL:
                 with db_cursor(commit=True) as cur:
                     cur.execute("""INSERT INTO documents
@@ -199,12 +204,14 @@ def upload_file():
                     if existing:
                         # The new document is safely inserted — now it's safe to remove
                         # the old one it's replacing.
-                        old_fp = os.path.join(config.UPLOAD_FOLDER, str(s["id"]), existing["filename"])
-                        if os.path.exists(old_fp):
-                            try: os.remove(old_fp)
-                            except Exception as e: log_error("documents.upload.replace_cleanup", e)
                         cur.execute("DELETE FROM documents WHERE id=%s", (existing["id"],))
                         replaced = True
+                # Only now that the change is saved is the old file removed.
+                if replaced:
+                    old_fp = os.path.join(folder, existing["filename"])
+                    if os.path.exists(old_fp):
+                        try: os.remove(old_fp)
+                        except Exception as e: log_error("documents.upload.replace_cleanup", e)
                 store_document_chunks(new_doc_id, s["id"], s.get("university"), course, orig, content)
         except Exception:
             # The file was saved to disk but something after that failed

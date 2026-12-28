@@ -293,6 +293,18 @@ def extract_text(filepath, orig_name):
     return text.strip()
 
 
+_PARTIAL_MARKERS = ("[...extraction stopped early", "[...sheet truncated", "[Document truncated at")
+_UNREAD_ENDINGS = ("(could not read this video)", "(could not be analyzed)")
+
+
+def read_status(content):
+    """How much of a file WINK could read: "ok", "partial" or "failed"."""
+    content = content or ""
+    if not content or content.startswith("[Image file:") or content.endswith(_UNREAD_ENDINGS):
+        return "failed"
+    return "partial" if any(marker in content for marker in _PARTIAL_MARKERS) else "ok"
+
+
 def invalidate_student_docs_cache(sid):
     """No-op, kept so every existing call site (documents.py routes) keeps
     working unchanged. get_docs() doesn't cache — a per-process in-memory
@@ -317,7 +329,7 @@ def get_docs(sid):
     try:
         with db_cursor() as cur:
             cur.execute("SELECT * FROM documents WHERE student_id=%s ORDER BY uploaded_at DESC", (sid,))
-            return [dict(r) for r in cur.fetchall()]
+            return [dict(r, read_status=read_status(r.get("content"))) for r in cur.fetchall()]
     except Exception as e:
         log_error("services.documents.get_docs", e); return []
 

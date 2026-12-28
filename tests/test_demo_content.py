@@ -20,8 +20,6 @@ def test_term_and_dates_roll_over():
 
 
 def test_demo_seeds_five_courses(app, client):
-    with app.app_context(), db_cursor(commit=True) as cur:
-        cur.execute("DELETE FROM rate_limits") if False else None
     assert client.post("/demo/start").status_code == 302
     with client.session_transaction() as s:
         sid = s["sid"]

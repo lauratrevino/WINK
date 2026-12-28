@@ -44,7 +44,6 @@ MAX_ZIP_UNCOMPRESSED_BYTES = int(os.environ.get("WINK_MAX_ZIP_BYTES", str(8 * 10
 MAX_ZIP_COMPRESSION_RATIO = 100  
 MAX_ZIP_ENTRY_COUNT = 5000  
 MAX_PDF_PAGES = 500  
-IMAGE_EXTS_NO_OCR = IMAGE_EXTS  # kept for older callers; set only when vision is unavailable
 
 DB_URL = os.environ.get("DATABASE_URL", "")
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")

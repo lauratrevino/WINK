@@ -1,4 +1,4 @@
-from flask import Blueprint, Response, g, jsonify, render_template, request
+from flask import Blueprint, Response, abort, g, jsonify, render_template
 
 from .. import config
 from ..errors import log_error

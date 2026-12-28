@@ -109,6 +109,7 @@
         url("/art/documents");
       background-blend-mode: overlay, normal;
     }
+  .read-note { background:#fff7ec; color:#8a4b00; margin-left:6px; font-size:10px; }
 </style>
 </head>
 <body>
@@ -337,9 +338,9 @@
                         </svg>
                       </span>
                       <a class="doc-name-text" href="{{ url_for('documents.download_file', doc_id=doc.id) }}" target="_blank" rel="noopener">{{ doc.orig_name }}</a>
-                      {% if not doc.content %}
+                      {% if doc.read_status == "failed" %}
                       <span class="badge" style="background:#fff7ec;color:#8a4b00;margin-left:6px;font-size:10px;">⚠ No text could be read</span>
-                      {% elif '[...extraction stopped early' in doc.content or '[...sheet truncated' in doc.content or '[Document truncated at' in doc.content %}
+                      {% elif doc.read_status == "partial" %}
                       <span class="badge" title="WINK may miss things near the end of this file." style="background:#fff7ec;color:#8a4b00;margin-left:6px;font-size:10px;">⚠ Only partly read</span>
                       {% endif %}
                       {% if doc.chunking_failed %}

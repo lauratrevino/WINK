@@ -6,7 +6,7 @@ import functools
 import io
 import os
 
-from PIL import Image, ImageChops, ImageStat
+from PIL import Image, ImageStat
 
 from .. import config
 

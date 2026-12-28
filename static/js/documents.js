@@ -342,7 +342,7 @@
             ? new Date(d.uploaded_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
             : '—';
           html += `<tr id="doc-row-${d.id}">
-            <td><div class="doc-name-cell"><span class="doc-file-icon">${fileIcon(d.orig_name)}</span><a class="doc-name-text" href="/documents/${d.id}/file" target="_blank" rel="noopener">${escapeHtml(d.orig_name)}</a>${d.chunking_failed ? '<span class="badge" title="WINK couldn\'t finish processing this file for smarter search — it may not show up in answers about your other courses\' content. Try deleting and re-uploading it." style="background:#fef2f2;color:#b91c1c;margin-left:6px;font-size:10px;">⚠ Processing issue</span>' : ''}</div></td>
+            <td><div class="doc-name-cell"><span class="doc-file-icon">${fileIcon(d.orig_name)}</span><a class="doc-name-text" href="/documents/${d.id}/file" target="_blank" rel="noopener">${escapeHtml(d.orig_name)}</a>${d.read_status === 'failed' ? '<span class="badge read-note">⚠ No text could be read</span>' : d.read_status === 'partial' ? '<span class="badge read-note">⚠ Only partly read</span>' : ''}${d.chunking_failed ? '<span class="badge" title="WINK couldn\'t finish processing this file for smarter search — it may not show up in answers about your other courses\' content. Try deleting and re-uploading it." style="background:#fef2f2;color:#b91c1c;margin-left:6px;font-size:10px;">⚠ Processing issue</span>' : ''}</div></td>
             <td>${(d.size_bytes/1024).toFixed(1)} KB</td>
             <td>${uploadedDate}</td>
             <td>

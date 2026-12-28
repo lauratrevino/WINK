@@ -230,7 +230,7 @@ class TestCommonQuestions:
         assert common[0]["n"] == 2
 
     def test_endpoint_surfaces_common_questions(self, client):
-        resp = client.get("/analytics-data")
+        resp = client.get("/analytics-data-full")
         assert resp.status_code in (302, 401, 403)
 
 

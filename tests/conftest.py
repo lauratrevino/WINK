@@ -8,6 +8,13 @@ os.environ.setdefault("ADMIN_EMAIL", "admin@example.edu")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import pytest
+from urllib.parse import urlsplit
+
+# Every test empties these tables, so refuse anything but a local test database.
+_db = urlsplit(os.environ["DATABASE_URL"])
+if _db.hostname not in ("localhost", "127.0.0.1") or "test" not in _db.path:
+    raise pytest.UsageError("Tests only run against a local database with 'test' in its name.")
+
 from wink.extensions import get_db
 
 

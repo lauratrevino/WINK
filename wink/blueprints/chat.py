@@ -1037,4 +1037,11 @@ def purge_deleted_conversations(run_id):
                        WHERE deleted_at IS NOT NULL AND deleted_at < NOW() - INTERVAL '6 months'
                        RETURNING id""")
         purged = cur.fetchall()
+        # The separate answer log keeps its own copy, so it goes too.
+        cur.execute("""DELETE FROM answer_logs a WHERE a.conversation_id IS NOT NULL
+                       AND NOT EXISTS (SELECT 1 FROM conversations c WHERE c.id = a.conversation_id)
+                       RETURNING student_id, question""")
+        for row in cur.fetchall():
+            cur.execute("""UPDATE events SET payload='{}' WHERE student_id=%s AND event_type='question_asked'
+                           AND payload::json->>'q' = %s""", (row["student_id"], (row["question"] or "")[:200]))
     return {"number_processed": len(purged), "purged": len(purged)}

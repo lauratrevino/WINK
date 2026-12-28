@@ -215,14 +215,14 @@ class TestChatWithRealDBFakeModel:
 class TestAdminAnalytics:
     def test_non_admin_cannot_reach_analytics(self, client):
         register(client, email="notadmin@example.edu")
-        assert client.get("/analytics-data").status_code == 403
+        assert client.get("/analytics-data-full").status_code == 403
 
     def test_admin_sees_real_student_summary(self, client):
         register(client, email="s1@example.edu")
         client.post("/logout")
         register(client, email="admin@example.edu")
 
-        data = client.get("/analytics-data").get_json()
+        data = client.get("/analytics-data-full").get_json()
         # Admin accounts are kept out of every usage statistic, like demos.
         assert data["total_students"] == 1
         emails = {s["email"] for s in data["students"]}
