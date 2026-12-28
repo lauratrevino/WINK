@@ -298,6 +298,13 @@ def run_health_checks():
         log_error("services.health.memory", e)
         checks["memory"] = ("fail", "Check failed")
 
+    # The demo site (made-up students) sends no scheduled email and has no
+    # bounce tracking, so those items are left off its health page.
+    if os.environ.get("WINK_SAMPLE_DATA") == "1":
+        for name in ("cron_secret", "ses_notification_topic", "bounce_handling",
+                     "reminders_cron", "weekly_digest_cron", "purge_cron", "demo_purge_cron"):
+            checks.pop(name, None)
+
     return checks
 
 
