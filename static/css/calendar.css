@@ -12,6 +12,7 @@
       margin-bottom: 20px; flex-wrap: wrap; gap: 12px;
     }
     .cal-header h1 { font-size: 24px; font-weight: 800; color: var(--school-primary,#002855); }
+    .cal-term { font-size: 15px; font-weight: 700; color: #475569; margin-top: 2px; }
     .cal-nav { display: flex; align-items: center; gap: 8px; }
     .cal-nav-btn {
       width: 34px; height: 34px; border-radius: 8px;

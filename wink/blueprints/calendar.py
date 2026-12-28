@@ -16,6 +16,8 @@ from ..services.deadlines import (PERSONAL_ITEM_CATEGORIES, PERSONAL_ITEM_COLORS
                                    get_all_deadlines, get_upcoming_deadlines, insert_deadlines, set_deadline_completed,
                                    set_deadline_status, update_personal_item)
 from ..services.documents import get_docs
+from ..services.analytics import student_zone
+from ..services.semester import term_of
 from ..services.cron import cron_job
 from ..services.email import send_email
 from ..services.email_prefs import footer
@@ -47,9 +49,12 @@ def calendar_page():
     course_names = sorted({(d.get("course") or "").strip() for d in docs
                             if (d.get("course") or "").strip()}, key=str.lower)
     course_colors = ensure_course_colors(s["id"], course_names)
+    with db_cursor() as cur:
+        zone = student_zone(cur, s["id"])
     log_event(s["id"], "page_view", {"page": "calendar"})
     return render_template("calendar.html", s=s, admin_email=config.ADMIN_EMAIL,
                            active="calendar", course_colors=course_colors,
+                           term=term_of(datetime.now(ZoneInfo(zone)).date())[0],
                            personal_item_categories=PERSONAL_ITEM_CATEGORIES,
                            personal_item_colors=PERSONAL_ITEM_COLORS)
 
