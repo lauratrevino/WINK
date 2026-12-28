@@ -7,6 +7,7 @@ from ..extensions import generate_csrf_token
 from ..security import login_required, page_login_required
 from ..services.analytics import get_wrapped_stats, log_event
 from ..services.progress import get_progress_summary
+from ..services.semester import semester_history
 
 bp = Blueprint("progress", __name__)
 
@@ -18,7 +19,8 @@ def progress_page():
     try:
         s = g.student
         log_event(s["id"], "page_view", {"page": "progress"})
-        return render_template("progress.html", s=s, admin_email=config.ADMIN_EMAIL, active="progress")
+        return render_template("progress.html", s=s, admin_email=config.ADMIN_EMAIL, active="progress",
+                               history=semester_history(s["id"]))
     except Exception as e:
         log_error("progress.progress_page", e)
         return f"<h2>Something went wrong</h2><p>Please try again, or <form method='POST' action='/logout' style='display:inline'><input type='hidden' name='csrf_token' value='{generate_csrf_token()}'><button type='submit' style='background:none;border:none;padding:0;color:#0645AD;text-decoration:underline;cursor:pointer;font:inherit;'>log out</button></form> and back in.</p>", 500

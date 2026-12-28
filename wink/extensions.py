@@ -601,6 +601,21 @@ def init_db():
         # Reminder emails are opt-in: off until a student turns them on.
         cur.execute("ALTER TABLE students ADD COLUMN IF NOT EXISTS email_reminders BOOLEAN NOT NULL DEFAULT FALSE")
         cur.execute("ALTER TABLE students ADD COLUMN IF NOT EXISTS email_digest BOOLEAN NOT NULL DEFAULT FALSE")
+        # Files from earlier semesters: kept for download, no longer read by WINK.
+        cur.execute("""CREATE TABLE IF NOT EXISTS past_documents (
+            id SERIAL PRIMARY KEY,
+            student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+            filename TEXT NOT NULL, orig_name TEXT NOT NULL, course TEXT NOT NULL,
+            uploaded_at TIMESTAMP, archived_at TIMESTAMP NOT NULL DEFAULT NOW())""")
+        # One summary per finished semester, for My History on the Progress page.
+        cur.execute("""CREATE TABLE IF NOT EXISTS semester_history (
+            id SERIAL PRIMARY KEY,
+            student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+            label TEXT NOT NULL, courses TEXT NOT NULL DEFAULT '',
+            completed INTEGER NOT NULL DEFAULT 0, on_time INTEGER NOT NULL DEFAULT 0,
+            missed INTEGER NOT NULL DEFAULT 0, missed_by_course TEXT NOT NULL DEFAULT '{}',
+            questions INTEGER NOT NULL DEFAULT 0, active_days INTEGER NOT NULL DEFAULT 0,
+            practiced INTEGER NOT NULL DEFAULT 0, ended_at TIMESTAMP NOT NULL DEFAULT NOW())""")
         cur.execute("""CREATE TABLE IF NOT EXISTS lti_states (
             state TEXT PRIMARY KEY, nonce TEXT NOT NULL, issuer TEXT NOT NULL,
             created_at TIMESTAMP NOT NULL DEFAULT NOW())""")

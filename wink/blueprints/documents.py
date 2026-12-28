@@ -20,6 +20,8 @@ from ..services.documents import (read_status,
     store_document_chunks,
 )
 
+from ..services.semester import past_documents, start_new_semester
+
 bp = Blueprint("documents", __name__)
 logger = logging.getLogger(__name__)
 
@@ -49,7 +51,8 @@ def documents_page():
         return render_template("documents.html", s=s, admin_email=config.ADMIN_EMAIL, docs=docs,
                                grouped_docs=grouped_docs, known_courses=course_names,
                                course_colors=course_colors,
-                               active="documents", max_docs=config.MAX_DOCS_PER_STUDENT)
+                               active="documents", max_docs=config.MAX_DOCS_PER_STUDENT,
+                               past=past_documents(s["id"]))
     except Exception as e:
         log_error("documents.documents", e)
         return f"<h2>Something went wrong</h2><p>Please try again, or <form method='POST' action='/logout' style='display:inline'><input type='hidden' name='csrf_token' value='{generate_csrf_token()}'><button type='submit' style='background:none;border:none;padding:0;color:#0645AD;text-decoration:underline;cursor:pointer;font:inherit;'>log out</button></form> and back in.</p>", 500
@@ -452,4 +455,59 @@ def delete_global_document():
         return jsonify({"success": True, "docs": get_global_docs(university or None)})
     except Exception as e:
         log_error("documents.delete_global", e)
+        return jsonify({"error": "Something went wrong on our end. Please try again."}), 500
+
+
+@bp.route("/new-semester", methods=["POST"])
+@login_required
+def new_semester():
+    s = g.student
+    if s.get("is_demo"):
+        return jsonify({"error": "This isn't available in the demo."}), 403
+    try:
+        moved = start_new_semester(s["id"])
+        log_event(s["id"], "new_semester", {"files": moved})
+        return jsonify({"success": True, "moved": moved})
+    except Exception as e:
+        log_error("documents.new_semester", e)
+        return jsonify({"error": "Something went wrong on our end. Please try again."}), 500
+
+
+def _past_file(cur, doc_id):
+    cur.execute("SELECT filename, orig_name FROM past_documents WHERE id=%s AND student_id=%s",
+                (doc_id, g.student["id"]))
+    return cur.fetchone()
+
+
+@bp.route("/past-documents/<int:doc_id>/file")
+@login_required
+def download_past_file(doc_id):
+    with db_cursor() as cur:
+        doc = _past_file(cur, doc_id)
+    if not doc:
+        abort(404)
+    path = os.path.join(config.UPLOAD_FOLDER, str(g.student["id"]), doc["filename"])
+    if not os.path.exists(path):
+        abort(404)
+    return send_file(path, as_attachment=True, download_name=doc["orig_name"])
+
+
+@bp.route("/delete-past-file", methods=["POST"])
+@login_required
+def delete_past_file():
+    doc_id = (request.get_json(silent=True) or {}).get("doc_id")
+    if not isinstance(doc_id, int):
+        return jsonify({"error": "Not found"}), 404
+    try:
+        with db_cursor(commit=True) as cur:
+            doc = _past_file(cur, doc_id)
+            if not doc:
+                return jsonify({"error": "Not found"}), 404
+            cur.execute("DELETE FROM past_documents WHERE id=%s", (doc_id,))
+        path = os.path.join(config.UPLOAD_FOLDER, str(g.student["id"]), doc["filename"])
+        if os.path.exists(path):
+            os.remove(path)
+        return jsonify({"success": True})
+    except Exception as e:
+        log_error("documents.delete_past_file", e)
         return jsonify({"error": "Something went wrong on our end. Please try again."}), 500

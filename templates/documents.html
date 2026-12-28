@@ -110,6 +110,15 @@
       background-blend-mode: overlay, normal;
     }
   .read-note { background:#fff7ec; color:#8a4b00; margin-left:6px; font-size:10px; }
+  .semester-box { padding-top: 0; }
+  .semester-btn { font: inherit; font-weight: 700; padding: 10px 18px; border-radius: 8px; border: 1.5px solid var(--school-primary,#002855); background: #fff; color: var(--school-primary,#002855); cursor: pointer; }
+  .semester-note { font-size: 13px; color: #55627d; margin: 6px 0 18px; }
+  .past-courses { background: #fff; border-radius: 10px; padding: 12px 18px; font-size: 14px; }
+  .past-courses summary { font-weight: 700; cursor: pointer; }
+  .past-courses ul { list-style: none; padding: 0; margin: 10px 0 0; }
+  .past-courses li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid #f0f2f8; }
+  .past-courses small { color: #55627d; margin-left: 6px; }
+  .past-delete { font: inherit; background: none; border: 0; color: #b91c1c; cursor: pointer; margin-left: 10px; }
 </style>
 </head>
 <body>
@@ -369,6 +378,29 @@
         </div>
       {% endif %}
     </div>
+  </div>
+
+  <div class="page-shell semester-box">
+    {% if docs and not s.is_demo %}
+    <button type="button" class="semester-btn" id="new-semester-btn">Start a new semester</button>
+    <p class="semester-note">WINK does this by itself when a term ends. Use the button only to start early.</p>
+    {% endif %}
+    {% if past %}
+    <details class="past-courses">
+      <summary>Past courses ({{ past|length }} file{{ 's' if past|length != 1 else '' }})</summary>
+      <ul>
+        {% for d in past %}
+        <li>
+          <span><strong>{{ d.course }}</strong> {{ d.orig_name }} <small>{{ d.archived_at|local_time('%b %Y') }}</small></span>
+          <span>
+            <a href="{{ url_for('documents.download_past_file', doc_id=d.id) }}">Download</a>
+            <button type="button" class="past-delete" data-past-id="{{ d.id }}" aria-label="Delete {{ d.orig_name }}">Delete</button>
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endif %}
   </div>
 
   <script src="{{ static_url('js/csrf-fetch.js') }}"></script>

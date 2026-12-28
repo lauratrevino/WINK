@@ -5,6 +5,7 @@ from ..errors import log_error
 from ..extensions import db_cursor
 from .analytics import student_zone
 from .course_colors import ensure_course_colors
+from .semester import missed_from_past
 
 
 def _active_days_and_questions(cur, student_id, days_back, zone):
@@ -248,6 +249,15 @@ def get_progress_summary(student_id, days_back=30):
             this_week_q, last_week_q = _weekly_questions_this_vs_last(cur, student_id, zone)
             completed_this_week = _completed_this_week(cur, student_id, zone)
             by_course = _by_course_breakdown(cur, student_id, zone)
+            past_missed = missed_from_past(cur, student_id)
+
+        # Missed deadlines from finished semesters still count against the rates.
+        completion["total"] += sum(past_missed.values())
+        for row in by_course:
+            row["total"] += past_missed.pop(row["course"], 0)
+        for course, n in past_missed.items():
+            by_course.append({"course": course, "total": n, "completed": 0, "on_time": 0, "practice_total": 0,
+                              "practice_attempted": 0, "avg_streak": 0.0, "color": "#94A3B8"})
 
         noticed = _generate_noticed_insights(this_week_q, last_week_q, completed_this_week)
 

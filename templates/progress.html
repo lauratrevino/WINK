@@ -201,6 +201,11 @@
     .grid-2 { grid-template-columns: 1fr; }
     .ring-card { flex-direction: column; text-align: center; }
   }
+  .history-scroll { overflow-x: auto; }
+  .history-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .history-table th, .history-table td { text-align: center; padding: 9px 8px; border-bottom: 1px solid #eef0f6; }
+  .history-table th:first-child, .history-table td:first-child { text-align: left; }
+  .history-table small { display: block; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -307,6 +312,26 @@
     </div>
     <div class="card-body" id="by-course-container"></div>
   </div>
+
+  {% if history %}
+  <div class="card">
+    <div class="card-header"><h2>My History</h2><p>Semester by semester</p></div>
+    <div class="card-body history-scroll">
+      <table class="history-table">
+        <thead><tr><th>Semester</th><th>Done</th><th>On time</th><th>Missed</th><th>Questions</th><th>Active days</th><th>Practiced</th></tr></thead>
+        <tbody>
+          {% for h in history %}
+          <tr>
+            <td><strong>{{ h.label }}</strong><small>{{ h.courses }}</small></td>
+            <td>{{ h.completed }}</td><td>{{ h.on_time }}</td><td>{{ h.missed }}</td>
+            <td>{{ h.questions }}</td><td>{{ h.active_days }}</td><td>{{ h.practiced }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
 </main>
 
 <script nonce="{{ csp_nonce() }}">

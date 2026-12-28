@@ -68,9 +68,10 @@ def _seed_demo(cur, sid):
         # is needed to extract them.
         for title, due in info["due"]:
             done = due < today
-            cur.execute("""INSERT INTO deadlines(student_id,document_id,course,title,due_date,status,source_snippet,completed)
-                           VALUES(%s,%s,%s,%s,%s,'confirmed',%s,%s) RETURNING id""",
-                        (sid, doc_id, course, title, due, name, done))
+            cur.execute("""INSERT INTO deadlines(student_id,document_id,course,title,due_date,status,source_snippet,completed,completed_at)
+                           VALUES(%s,%s,%s,%s,%s,'confirmed',%s,%s,%s) RETURNING id""",
+                        (sid, doc_id, course, title, due, name, done,
+                         datetime.combine(due - timedelta(days=1), datetime.min.time().replace(hour=18)) if done else None))
             did = cur.fetchone()["id"]
             if done:
                 completed_ids.append((did, due))

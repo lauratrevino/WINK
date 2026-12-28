@@ -679,7 +679,7 @@ def _delete_student_content(cur, student_id):
     timings (events without their details, token usage, time on pages)."""
     for table in ("document_chunks", "deadlines", "answer_logs", "conversations", "documents",
                   "practice_questions", "grading_weights", "course_colors", "password_resets",
-                  "lti_links"):
+                  "lti_links", "past_documents", "semester_history"):
         cur.execute(f"DELETE FROM {table} WHERE student_id=%s", (student_id,))
     cur.execute("UPDATE events SET payload='{}' WHERE student_id=%s", (student_id,))
 

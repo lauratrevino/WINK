@@ -13,7 +13,10 @@ logger = logging.getLogger(__name__)
 
 from . import config
 from .extensions import get_db, db_cursor
+from .errors import log_error
 from .services.demo import end_demo_session
+from .services.documents import invalidate_student_docs_cache
+from .services.semester import roll_over
 
 
 class AuthCheckUnavailable(Exception):
@@ -123,8 +126,24 @@ def login_required(f):
             return jsonify({"error": "Please accept the WINK terms to continue.",
                             "redirect": "/accept-terms"}), 403
         g.student = s
+        _close_ended_terms(s)
         return f(*args, **kwargs)
     return wrapper
+
+
+def _close_ended_terms(s):
+    """At most hourly per sign-in, moves files from a finished term to Past courses."""
+    if s.get("is_demo") or not config.DB_URL:
+        return
+    mark = f"{s['id']}:{time.strftime('%Y-%m-%d %H')}"
+    if session.get("terms_closed") == mark:
+        return
+    try:
+        if roll_over(s["id"]):
+            invalidate_student_docs_cache(s["id"])
+        session["terms_closed"] = mark
+    except Exception as e:
+        log_error("security.close_ended_terms", e)
 
 
 def login_required_before_terms(f):
@@ -155,6 +174,7 @@ def page_login_required(f):
         if needs_terms_acceptance(s):
             return redirect("/accept-terms")
         g.student = s
+        _close_ended_terms(s)
         return f(*args, **kwargs)
     return wrapper
 

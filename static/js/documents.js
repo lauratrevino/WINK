@@ -391,4 +391,31 @@
       row.style.backgroundColor = '#fff3e6';
       setTimeout(() => { row.style.backgroundColor = ''; }, 2200);
     })();
-  
+
+    async function postAndReload(url, body) {
+      try {
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (data.success) { window.location.reload(); return; }
+        winkToast(data.error || 'That did not work. Please try again.', true);
+      } catch (e) {
+        winkToast('That did not work. Please try again.', true);
+      }
+    }
+
+    document.addEventListener('click', async e => {
+      if (e.target.closest('#new-semester-btn')) {
+        const ok = await winkConfirm({
+          title: 'Start a new semester?',
+          message: 'Your current files move to Past courses, where you can still download them. WINK stops using them and their open deadlines are removed. This cannot be undone.',
+          confirmLabel: 'Start new semester'
+        });
+        if (ok) postAndReload('/new-semester', {});
+        return;
+      }
+      const past = e.target.closest('.past-delete');
+      if (past) {
+        const ok = await winkConfirm({ title: 'Delete this file?', message: 'It will be permanently removed.', confirmLabel: 'Delete', danger: true });
+        if (ok) postAndReload('/delete-past-file', { doc_id: parseInt(past.dataset.pastId, 10) });
+      }
+    });
