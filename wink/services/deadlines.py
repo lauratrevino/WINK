@@ -395,7 +395,7 @@ def get_all_deadlines(sid):
             cur.execute("""SELECT dl.id, dl.course, dl.title, dl.due_date, dl.status,
                                   dl.source_snippet, dl.confirmed_at,
                                   dl.document_id, d.orig_name as document_name,
-                                  dl.is_personal, dl.series_id, dl.color, dl.completed
+                                  dl.is_personal, dl.series_id, dl.color, dl.completed, dl.closed
                            FROM deadlines dl LEFT JOIN documents d ON d.id = dl.document_id
                            WHERE dl.student_id=%s ORDER BY dl.due_date ASC""", (sid,))
             rows = [dict(r) for r in cur.fetchall()]

@@ -15,7 +15,6 @@ ACTIONS = {
     "deadline_completed_toggled": "Checked off an assignment", "deadline_status_changed": "Reviewed a deadline",
     "deadlines_reprocessed": "Rebuilt the calendar", "grading_weights_extracted": "Read grading rules from a file",
     "grading_weights_saved": "Changed grade weights", "profile_updated": "Changed the profile",
-    "demo_reset": "Reset the demo",
 }
 
 

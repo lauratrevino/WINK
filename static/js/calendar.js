@@ -97,7 +97,10 @@
     function renderLegend() {
       const legend = document.getElementById('legend');
       const hint = document.getElementById('legend-hint');
-      const courses = Object.keys(courseColors);
+      // Only this semester's classes. Finished ones from earlier semesters
+      // stay on the calendar but aren't listed here.
+      const current = new Set(allDeadlines.filter(d => d.due_date && !d.is_personal && !d.closed).map(d => d.course));
+      const courses = Object.keys(courseColors).filter(c => current.has(c));
       if (courses.length === 0) {
         legend.innerHTML = '';
         hint.style.display = 'none';
@@ -296,7 +299,7 @@
       title.textContent = selectedCourse ? `Semester View — ${selectedCourse}` : 'Semester View';
 
       const body = document.getElementById('semester-view-body');
-      const items = itemsForCourseFilter(allDeadlines.filter(it => it.due_date));
+      const items = itemsForCourseFilter(allDeadlines.filter(it => it.due_date && !it.closed));
 
       if (items.length === 0) {
         body.innerHTML = selectedCourse
@@ -309,7 +312,12 @@
       items.forEach(it => { (itemsByDate[it.due_date] = itemsByDate[it.due_date] || []).push(it); });
 
       const dates = items.map(it => it.due_date).sort();
-      const [startYear, startMonth1] = dates[0].split('-').map(Number);
+      // Start at this semester's first class assignment (or today), so old
+      // personal items don't stretch the view back over past semesters.
+      const firstClass = items.filter(it => !it.is_personal).map(it => it.due_date).sort()[0];
+      const today = new Date();
+      const thisMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`;
+      const [startYear, startMonth1] = (firstClass || thisMonth).split('-').map(Number);
       const [lastYear, lastMonth1] = dates[dates.length - 1].split('-').map(Number);
       const semesterEnd = currentSemesterEndMonth();
       const latestFromItems = lastYear * 12 + (lastMonth1 - 1);

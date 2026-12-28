@@ -184,19 +184,8 @@
 {% if session.get('is_demo') %}
 <style nonce="{{ csp_nonce() }}">
   .demo-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: center; padding: 8px 16px; background: #fff4e6; color: #1f2a44; font-size: 13.5px; border-bottom: 1px solid #ffd8a8; }
-  .demo-bar form { margin: 0; }
-  .demo-bar button { font: inherit; font-weight: 700; padding: 4px 14px; border-radius: 6px; border: 1.5px solid #002855; background: #fff; color: #002855; cursor: pointer; }
 </style>
 <div class="demo-bar">
-  <span>Demo: saved on this browser for 7 days. Add up to 5 of your own files.</span>
-  <form method="POST" action="/demo/reset" id="demo-reset-form">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button type="submit">Reset Demo</button>
-  </form>
+  <span>Demo: add up to 5 of your own files. Everything returns to the sample data when you log out.</span>
 </div>
-<script nonce="{{ csp_nonce() }}">
-  document.getElementById('demo-reset-form').addEventListener('submit', function (e) {
-    if (!window.confirm('Reset the demo? Your added files and changes are removed and the sample data comes back.')) e.preventDefault();
-  });
-</script>
 {% endif %}

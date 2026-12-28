@@ -3,13 +3,14 @@ import secrets
 import os
 from datetime import date, datetime, timedelta
 
-from flask import Blueprint, abort, current_app, g, redirect, request, session, url_for
+from flask import Blueprint, current_app, redirect, request, session, url_for
 from itsdangerous import BadSignature, URLSafeSerializer
 from werkzeug.security import generate_password_hash
 
 from .. import config
 from ..extensions import csrf, db_cursor
-from ..security import login_required, rate_limited
+from ..errors import log_error
+from ..security import rate_limited
 from ..services.analytics import log_event
 from ..services.documents import invalidate_student_docs_cache
 from ..services.cron import cron_job
@@ -42,14 +43,34 @@ def _purge_expired(cur):
     return len(expired)
 
 
+def _restore(sid):
+    """Puts the sample data back. What the visitor did stays in Analytics."""
+    with db_cursor(commit=True) as cur:
+        cur.execute("SELECT id FROM students WHERE id=%s AND is_demo=TRUE FOR UPDATE", (sid,))
+        if not cur.fetchone():
+            return
+        for table in ("document_chunks", "deadlines", "documents", "past_documents", "semester_history",
+                      "practice_questions", "grading_weights", "course_colors"):
+            cur.execute(f"DELETE FROM {table} WHERE student_id=%s", (sid,))
+        # Hidden rather than erased, so the questions asked stay on record.
+        cur.execute("UPDATE conversations SET deleted_at=NOW() WHERE student_id=%s AND deleted_at IS NULL", (sid,))
+        _seed_demo(cur, sid, first_time=False)
+    folder = os.path.join(config.UPLOAD_FOLDER, str(sid))
+    for name in os.listdir(folder):
+        if not name.startswith(f"demo_{sid}_"):
+            os.remove(os.path.join(folder, name))
+    invalidate_student_docs_cache(sid)
+
+
 def delete_demo_student(student_id, reason="logout"):
-    """Historically hard-deleted the demo account on logout/replacement.
-    Now just ends the session the same non-destructive way expiry does
-    (services/demo.py's end_demo_session) -- nothing is deleted, so the
-    demo's statistics and full conversation history stay available in
-    Analytics."""
+    """Ends a demo when the visitor logs out. Their files and changes are
+    removed; the statistics and conversation history stay in Analytics."""
     if not student_id or not config.DB_URL:
         return
+    try:
+        _restore(student_id)
+    except Exception as e:
+        log_error("demo.restore", e, student_id=student_id)
     with db_cursor(commit=True) as cur:
         end_demo_session(cur, student_id, reason)
 
@@ -185,7 +206,7 @@ def _read_visitor():
 
 def _enter(sid, visitor):
     session.clear()
-    session.permanent = True
+    session.permanent = False  # ends when the browser closes
     session["sid"] = sid
     session["is_demo"] = True
     response = redirect(url_for("documents.documents_page"))
@@ -202,11 +223,12 @@ def start_demo():
     current = session.get("sid") if session.get("is_demo") else None
     with db_cursor(commit=True) as cur:
         _purge_expired(cur)
-        # A returning visitor picks up the same demo until it expires.
+        # A returning visitor keeps the same record, but starts from the sample data.
         cur.execute("""UPDATE students SET is_active=TRUE WHERE id = %s AND is_demo=TRUE
                        AND demo_expires_at > NOW() RETURNING id, demo_visitor""", (current or remembered,))
         found = cur.fetchone()
     if found:
+        _restore(found["id"])
         log_event(found["id"], "demo_returned", {})
         return _enter(found["id"], found["demo_visitor"])
     # Capped per source IP: each new demo carries its own AI budget, so
@@ -221,34 +243,14 @@ def start_demo():
                        VALUES(%s,%s,'DemoWINK','Demo','Freshman','Business','Demo State University','',TRUE,TRUE,TRUE,NOW() + %s * INTERVAL '1 hour',%s) RETURNING id""",
                     (email,generate_password_hash(secrets.token_urlsafe(24)),DEMO_TTL_HOURS,visitor))
         sid=cur.fetchone()["id"]
+        # The AI limit belongs to the browser, not to one demo account.
+        cur.execute("""UPDATE students SET demo_ai_used = COALESCE(
+                           (SELECT MAX(demo_ai_used) FROM students WHERE is_demo AND demo_visitor=%s), 0)
+                       WHERE id=%s""", (visitor, sid))
         _seed_demo(cur,sid)
         cur.execute("""INSERT INTO demo_sessions(started_at, ended_at, duration_seconds, questions_asked, ended_reason, student_id)
                        VALUES (NOW(), NOW(), 0, 0, 'active', %s)""", (sid,))
     return _enter(sid, visitor)
-
-
-@bp.route("/demo/reset", methods=["POST"])
-@login_required
-def reset_demo():
-    """Puts the sample data back. What the visitor did stays in Analytics."""
-    s = g.student
-    if not s.get("is_demo"):
-        abort(404)
-    sid = s["id"]
-    with db_cursor(commit=True) as cur:
-        for table in ("document_chunks", "deadlines", "documents", "past_documents", "semester_history",
-                      "practice_questions", "grading_weights", "course_colors"):
-            cur.execute(f"DELETE FROM {table} WHERE student_id=%s", (sid,))
-        # Hidden rather than erased, so the questions asked stay on record.
-        cur.execute("UPDATE conversations SET deleted_at=NOW() WHERE student_id=%s AND deleted_at IS NULL", (sid,))
-        _seed_demo(cur, sid, first_time=False)
-    folder = os.path.join(config.UPLOAD_FOLDER, str(sid))
-    for name in os.listdir(folder):
-        if not name.startswith(f"demo_{sid}_"):
-            os.remove(os.path.join(folder, name))
-    invalidate_student_docs_cache(sid)
-    log_event(sid, "demo_reset", {})
-    return redirect(url_for("documents.documents_page"))
 
 
 @bp.route("/purge-expired-demos", methods=["POST"])

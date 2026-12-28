@@ -15,7 +15,7 @@ def _upload(client, name, content=b"notes"):
                                         "doc_type": "syllabus"}, content_type="multipart/form-data")
 
 
-def test_demo_uploads_limits_and_reset(app, client):
+def test_demo_uploads_limits_and_fresh_start(app, client):
     sid = _start(client)
     for i in range(5):
         assert _upload(client, f"mine{i}.txt").status_code == 200
@@ -24,38 +24,35 @@ def test_demo_uploads_limits_and_reset(app, client):
     used = row(app, "SELECT demo_ai_used FROM students WHERE id=%s", (sid,))["demo_ai_used"]
     assert used == 5
 
-    assert client.post("/demo/reset").status_code == 302
+    client.post("/logout")
     count = "SELECT COUNT(*) AS n FROM documents WHERE student_id=%s"
     assert row(app, count, (sid,))["n"] == 5
     assert row(app, "SELECT demo_ai_used FROM students WHERE id=%s", (sid,))["demo_ai_used"] == used
+    assert _start(client) == sid
+    assert row(app, count, (sid,))["n"] == 5
     assert row(app, "SELECT COUNT(*) AS n FROM events WHERE student_id=%s AND event_type='file_uploaded'", (sid,))["n"] == 5
 
     row(app, "UPDATE students SET demo_ai_used=50 WHERE id=%s RETURNING id", (sid,))
     assert _upload(client, "late.txt").status_code == 429
 
 
-def test_demo_lasts_seven_days_and_a_return_is_recognised(app, client):
+def test_closing_without_logout_still_starts_fresh(app, client):
     sid = _start(client)
-    hours = row(app, "SELECT EXTRACT(EPOCH FROM demo_expires_at - created_at)/3600 AS h FROM students WHERE id=%s", (sid,))
-    assert round(float(hours["h"])) == 168
-    client.post("/logout")
+    _upload(client, "mine.txt")
     assert _start(client) == sid
+    assert row(app, "SELECT COUNT(*) AS n FROM documents WHERE student_id=%s", (sid,))["n"] == 5
     assert row(app, "SELECT COUNT(*) AS n FROM demo_sessions")["n"] == 1
 
-    # after it expires, a new demo still belongs to the same visitor
-    row(app, "UPDATE students SET demo_expires_at = NOW() - INTERVAL '1 hour' WHERE id=%s RETURNING id", (sid,))
+
+def test_ai_limit_follows_the_browser_to_a_new_demo(app, client):
+    sid = _start(client)
+    row(app, "UPDATE students SET demo_ai_used=7, demo_expires_at = NOW() - INTERVAL '1 hour' WHERE id=%s RETURNING id", (sid,))
+    # it did some AI work, so the account is kept after it expires
+    row(app, "INSERT INTO token_usage(student_id,input_tokens,output_tokens,call_type,model) VALUES(%s,1,1,'chat','test') RETURNING id", (sid,))
     client.post("/logout")
     again = _start(client)
     assert again != sid
-    visitors = row(app, "SELECT COUNT(DISTINCT demo_visitor) AS n FROM students WHERE is_demo")
-    assert visitors["n"] <= 1
-
-
-def test_real_students_cannot_reset(app, client):
-    from test_new_features import register
-    register(client, email="real@example.edu")
-    mark_email_verified("real@example.edu")
-    assert client.post("/demo/reset").status_code == 404
+    assert row(app, "SELECT demo_ai_used FROM students WHERE id=%s", (again,))["demo_ai_used"] == 7
 
 
 def test_visitor_report_lists_visits_pages_and_actions(app, client):
