@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 from . import config
 from .extensions import get_db, db_cursor
 from .errors import log_error
-from .services.demo import end_demo_session
+from .services.demo import DEMO_IDLE_SECONDS, end_demo_session
 from .services.documents import invalidate_student_docs_cache
 from .services.semester import roll_over
 
@@ -60,6 +60,14 @@ def current_student():
             if session.get("pw_changed_at") != db_pw_changed_str:
                 session.clear()
                 return None
+        if s and s.get("is_demo"):
+            seen = session.get("demo_seen")
+            if seen and time.time() - seen >= DEMO_IDLE_SECONDS:
+                from .blueprints.demo import delete_demo_student  # imported late: it imports this module
+                delete_demo_student(s["id"], "idle")
+                session.clear()
+                return None
+            session["demo_seen"] = time.time()
         if s and s.get("is_demo") and s.get("demo_expires_at"):
             from .timeutil import utcnow_naive
             if s["demo_expires_at"] <= utcnow_naive():

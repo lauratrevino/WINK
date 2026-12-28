@@ -9,8 +9,38 @@
   let lastTick = Date.now();
   let pending = 0;                 // milliseconds not yet reported
 
+  // A demo shuts down after 30 minutes without use. The time of last use is
+  // shared, so working in one tab keeps the others open.
+  const isDemo = tag.getAttribute('data-demo') === '1';
+  const DEMO_IDLE_MS = 30 * 60 * 1000;
+  const KEY = 'wink_demo_used';
+  let shared = Date.now();
+  let ended = false;
+
+  function lastShared() {
+    try { return Number(localStorage.getItem(KEY)) || shared; } catch (e) { return shared; }
+  }
+  function markUsed() {
+    shared = Date.now();
+    try { localStorage.setItem(KEY, String(shared)); } catch (e) { /* storage blocked */ }
+  }
+  function endIfIdle() {
+    if (!isDemo) return false;
+    if (!ended && Date.now() - lastShared() >= DEMO_IDLE_MS) {
+      ended = true;
+      window.winkLogout();
+    }
+    return ended;
+  }
+  function used() {
+    if (endIfIdle()) return;
+    lastUsed = Date.now();
+    if (isDemo && lastUsed - lastShared() > 5000) markUsed();
+  }
+  if (isDemo) markUsed();
+
   ['pointerdown', 'pointermove', 'keydown', 'scroll', 'wheel', 'touchstart', 'input'].forEach(function (name) {
-    document.addEventListener(name, function () { lastUsed = Date.now(); }, { capture: true, passive: true });
+    document.addEventListener(name, used, { capture: true, passive: true });
   });
 
   function count() {
@@ -33,12 +63,13 @@
   }
 
   setInterval(function () {
+    if (endIfIdle()) return;
     count();
     if (pending >= SEND_EVERY * 1000) send();
   }, 1000);
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') { count(); send(); }
-    else { lastTick = lastUsed = Date.now(); }
+    else if (!endIfIdle()) { lastTick = Date.now(); used(); }
   });
   window.addEventListener('pagehide', function () { count(); send(); });
   send(true);

@@ -5,6 +5,7 @@ from ..extensions import db_cursor
 from .analytics import get_page_time_by_session, safe_payload
 
 DEMO_TTL_HOURS = 24 * 7
+DEMO_IDLE_SECONDS = 30 * 60   # a demo left unused this long shuts down
 DEMO_AI_LIMIT = 50            # AI requests for the whole demo
 DEMO_MAX_UPLOADS = 5          # the visitor's own files, beside the samples
 DEMO_MAX_FILE_BYTES = 10 * 1024 * 1024

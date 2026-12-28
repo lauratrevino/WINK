@@ -74,3 +74,25 @@ def test_visitor_report_lists_visits_pages_and_actions(app, client):
     assert [p["page"] for p in report["visits"][0]["path"]][0].lower().startswith("dash")
     assert any("syllabus.txt" in a["text"] for a in report["visits"][1]["actions"])
     assert client.get(f"/demo-visitor/{sid}").status_code == 403
+
+
+def test_demo_shuts_down_after_30_idle_minutes_and_time_carries_on(app, client):
+    sid = _start(client)
+    _upload(client, "mine.txt")
+    with client.session_transaction() as s:
+        s["demo_seen"] -= 29 * 60
+    assert client.get("/dashboard").status_code == 200
+    row(app, """INSERT INTO active_time(student_id,visit,page,started_at,last_at,seconds)
+                VALUES(%s,'a','dashboard',NOW(),NOW(),120) RETURNING student_id""", (sid,))
+    with client.session_transaction() as s:
+        s["demo_seen"] -= 31 * 60
+    assert client.get("/dashboard").status_code == 302
+    ended = row(app, "SELECT ended_reason, duration_seconds FROM demo_sessions WHERE student_id=%s", (sid,))
+    assert (ended["ended_reason"], ended["duration_seconds"]) == ("idle", 120)
+    assert row(app, "SELECT COUNT(*) AS n FROM documents WHERE student_id=%s", (sid,))["n"] == 5
+
+    assert _start(client) == sid  # same record, so later time adds to the earlier time
+    row(app, """INSERT INTO active_time(student_id,visit,page,started_at,last_at,seconds)
+                VALUES(%s,'b','calendar',NOW(),NOW(),60) RETURNING student_id""", (sid,))
+    client.post("/logout")
+    assert row(app, "SELECT duration_seconds FROM demo_sessions WHERE student_id=%s", (sid,))["duration_seconds"] == 180

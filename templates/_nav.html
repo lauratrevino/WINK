@@ -132,7 +132,7 @@
   </div>
 </dialog>
 
-<script src="{{ static_url('js/activity.js') }}" data-csrf="{{ csrf_token() }}"></script>
+<script src="{{ static_url('js/activity.js') }}" data-csrf="{{ csrf_token() }}" data-demo="{{ '1' if session.get('is_demo') else '' }}"></script>
 <script nonce="{{ csp_nonce() }}">
 
   (function() {
@@ -186,6 +186,6 @@
   .demo-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: center; padding: 8px 16px; background: #fff4e6; color: #1f2a44; font-size: 13.5px; border-bottom: 1px solid #ffd8a8; }
 </style>
 <div class="demo-bar">
-  <span>Demo: add up to 5 of your own files. Everything returns to the sample data when you log out.</span>
+  <span>Demo: add up to 5 of your own files. Everything returns to the sample data when you log out or after 30 minutes without activity.</span>
 </div>
 {% endif %}

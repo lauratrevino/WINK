@@ -1,6 +1,7 @@
 import json
 import secrets
 import os
+import time
 from datetime import date, datetime, timedelta
 
 from flask import Blueprint, current_app, redirect, request, session, url_for
@@ -63,7 +64,7 @@ def _restore(sid):
 
 
 def delete_demo_student(student_id, reason="logout"):
-    """Ends a demo when the visitor logs out. Their files and changes are
+    """Ends a demo when the visitor logs out or leaves it idle. Their files and changes are
     removed; the statistics and conversation history stay in Analytics."""
     if not student_id or not config.DB_URL:
         return
@@ -209,6 +210,7 @@ def _enter(sid, visitor):
     session.permanent = False  # ends when the browser closes
     session["sid"] = sid
     session["is_demo"] = True
+    session["demo_seen"] = time.time()
     response = redirect(url_for("documents.documents_page"))
     response.set_cookie(VISITOR_COOKIE, _signer().dumps([sid, visitor]), max_age=VISITOR_COOKIE_DAYS * 86400,
                         httponly=True, samesite="Lax", secure=current_app.config["SESSION_COOKIE_SECURE"])
@@ -233,7 +235,7 @@ def start_demo():
         return _enter(found["id"], found["demo_visitor"])
     # Capped per source IP: each new demo carries its own AI budget, so
     # unlimited new sessions from one address would be a real cost exposure.
-    if rate_limited(f"demo-start:{request.remote_addr}", max_calls=3, window_seconds=3600):
+    if rate_limited(f"demo-start:{request.remote_addr}", max_calls=20, window_seconds=3600):
         return "Too many demo sessions started from this connection. Please try again later.", 429
     visitor = visitor or secrets.token_hex(12)
     with db_cursor(commit=True) as cur:
