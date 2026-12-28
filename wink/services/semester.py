@@ -50,9 +50,14 @@ def _files(cur, student_id, zone):
                    WHERE d.student_id=%s GROUP BY d.id""", (zone, student_id))
     files = []
     for r in cur.fetchall():
-        terms = [term_of(r["at"] or datetime.now())]
+        at = r["at"] or datetime.now()
+        terms = [term_of(at)]
         if r["last_due"]:
             terms.append(term_of_due(r["last_due"]))
+            # A file added in late December whose dates end that month is
+            # this fall's, not next spring's.
+            if at.month == 12 and r["last_due"] <= date(at.year, 12, 31):
+                del terms[0]
         files.append((r["id"], *max(terms, key=lambda t: t[1])))
     return files
 

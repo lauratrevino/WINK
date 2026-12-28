@@ -21,6 +21,10 @@ def current_term(today):
     for year in (today.year - 1, today.year):
         terms.append((f"Spring {year}", _nth_monday(year, 1, 3)))
         terms.append((f"Fall {year}", _nth_monday(year, 8, 4)))
+    # One time only: show Spring 2027 over the 2026 winter break, for demos
+    # before classes start. Every later semester follows the rule above.
+    if date(2026, 12, 27) <= today < _nth_monday(2027, 1, 3):
+        return "Spring 2027", _nth_monday(2027, 1, 3)
     return [t for t in terms if t[1] <= today][-1]
 
 

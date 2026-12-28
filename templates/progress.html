@@ -140,12 +140,7 @@
   .w-100{width:100%}
   /* One class per palette color in course_colors.py, plus its fallback,
      so a per-course color is a class toggle rather than an inline style. */
-  .course-color-0{background:#FF8200}.course-color-1{background:#0EA5E9}
-  .course-color-2{background:#22C55E}.course-color-3{background:#A855F7}
-  .course-color-4{background:#EF4444}.course-color-5{background:#14B8A6}
-  .course-color-6{background:#EAB308}.course-color-7{background:#EC4899}
-  .course-color-8{background:#6366F1}.course-color-9{background:#84CC16}
-  .course-color-10{background:#F97316}.course-color-11{background:#06B6D4}
+  {% for color in course_palette %}.course-color-{{ loop.index0 }}{background:{{ color }}}{% endfor %}
   .course-color-fallback{background:#636e7e}
   .hidden{display:none}
   .week-val { font-size: 10.5px; font-weight: 700; color: var(--navy); margin-bottom: 6px; }
@@ -386,12 +381,9 @@ function renderActivityChart(view) {
   }).join('');
 }
 
-// Mirrors WINK_COURSE_COLOR_PALETTE in services/course_colors.py — same
-// order, so a course's assigned hex maps to the matching .course-color-N
-// class instead of being applied as an inline style (which the CSP here
-// would silently block).
-const COURSE_COLOR_PALETTE = ['#FF8200','#0EA5E9','#22C55E','#A855F7','#EF4444','#14B8A6',
-  '#EAB308','#EC4899','#6366F1','#84CC16','#F97316','#06B6D4'];
+// The palette comes from services/course_colors.py, so the two cannot drift.
+// A class is used because the CSP blocks inline styles.
+const COURSE_COLOR_PALETTE = {{ course_palette | tojson }};
 function courseColorClass(hex) {
   const idx = COURSE_COLOR_PALETTE.findIndex(c => c.toLowerCase() === (hex || '').toLowerCase());
   return idx === -1 ? 'course-color-fallback' : `course-color-${idx}`;

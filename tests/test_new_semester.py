@@ -145,3 +145,21 @@ def test_early_syllabus_with_dates_ahead_stays(app, client):
         assert roll_over(doc["student_id"], today=date(2027, 1, 20)) == 0
         assert roll_over(doc["student_id"], today=date(2027, 6, 1)) == 1
     assert row(app, "SELECT label FROM semester_history")["label"] == "Spring 2027"
+
+
+def test_fall_file_added_in_late_december_is_labelled_fall(app, client):
+    upload = _student(app, client, "late@example.edu")
+    doc = upload(b"v1")
+    row(app, "UPDATE documents SET uploaded_at='2026-12-27 18:00' RETURNING id")
+    _add(app, doc, "Final", 0, True)
+    row(app, "UPDATE deadlines SET due_date='2026-12-10' RETURNING id")
+    client.post("/new-semester", json={})
+    assert row(app, "SELECT label FROM semester_history")["label"] == "Fall 2026"
+
+
+def test_progress_page_uses_the_real_course_colors(app, client):
+    from wink.services.course_colors import WINK_COURSE_COLOR_PALETTE
+    _student(app, client, "color@example.edu")
+    page = client.get("/progress-page").data.decode()
+    for i, color in enumerate(WINK_COURSE_COLOR_PALETTE):
+        assert f".course-color-{i}{{background:{color}}}" in page

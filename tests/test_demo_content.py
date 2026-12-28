@@ -6,7 +6,7 @@ from wink.services.demo_content import build
 
 def test_term_and_dates_roll_over():
     assert build(date(2026, 12, 26))["term"] == "Fall 2026"
-    assert build(date(2027, 1, 17))["term"] == "Fall 2026"
+    assert build(date(2027, 1, 17))["term"] == "Spring 2027"  # one-time early switch
     assert build(date(2027, 1, 18))["term"] == "Spring 2027"
     assert build(date(2027, 8, 22))["term"] == "Spring 2027"
     assert build(date(2027, 8, 23))["term"] == "Fall 2027"
