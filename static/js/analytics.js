@@ -366,7 +366,7 @@
         [fmt(d.avg_session_minutes) + (d.avg_session_minutes ? ' min' : ''), 'Avg Session'],
         [d.total_sessions ? Math.round((d.total_questions / d.total_sessions) * 10) / 10 : '—', 'Questions / Session'],
         [fmt(d.retention_pct) + (d.retention_pct !== undefined ? '%' : ''), 'Retention (2+ weeks)'],
-        [d.avg_minutes_to_first_question === null ? 'n/a' : fmt(d.avg_minutes_to_first_question) + ' min', 'Typical Time to First Question'],
+        [d.avg_minutes_to_first_question === null ? 'n/a' : fmt(d.avg_minutes_to_first_question) + ' min', 'Active Time Before First Question'],
         [fmt(d.general_doc_availability_pct) + '%', 'Questions w/ General Docs'],
       ];
       box.innerHTML = items.map(([val, label]) => `

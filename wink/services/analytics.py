@@ -277,9 +277,11 @@ def _summarize(sessions):
     }
 
 
-def page_time_for(cur, student_ids, idle_minutes=30.0):
+def page_time_for(cur, student_ids, idle_minutes=30.0, until=None):
     """{student_id: time summary}. Every time figure in Analytics, the demo
-    view and the export comes from here, so they always agree."""
+    view and the export comes from here, so they always agree.
+
+    until={student_id: time} counts only what happened up to that time."""
     ids = [i for i in student_ids if i]
     if not ids:
         return {}
@@ -287,12 +289,19 @@ def page_time_for(cur, student_ids, idle_minutes=30.0):
                    WHERE student_id = ANY(%s) ORDER BY student_id, started_at""", (ids,))
     measured = {}
     for r in cur.fetchall():
+        if until is not None:
+            left = (until[r["student_id"]] - r["started_at"]).total_seconds()
+            if left <= 0:
+                continue
+            r = dict(r, seconds=min(r["seconds"], left), last_at=min(r["last_at"], until[r["student_id"]]))
         measured.setdefault(r["student_id"], []).append(r)
     cur.execute("""SELECT student_id, event_type, payload, created_at FROM events
                    WHERE student_id = ANY(%s) ORDER BY student_id, created_at""", (ids,))
     events = {}
     for r in cur.fetchall():
         sid = r["student_id"]
+        if until is not None and r["created_at"] > until[sid]:
+            continue
         first = measured.get(sid)
         # Only activity from before measuring began is estimated. The minute
         # of margin skips the page view logged just before its first report.
@@ -595,13 +604,17 @@ def compute_engagement_insights(cur):
     returning = sum(1 for r in week_rows if r["weeks"] >= 2)
     out["retention_pct"] = round(returning / total_active * 100, 1) if total_active else 0
 
+    # Time actually spent in WINK before the first question. Days away from
+    # WINK after signing up are not counted.
     cur.execute("""
-        SELECT s.created_at as joined, MIN(e.created_at) as first_q
+        SELECT s.id, MIN(e.created_at) as first_q
         FROM students s JOIN events e ON e.student_id = s.id AND e.event_type = 'question_asked'
         WHERE s.is_demo IS NOT TRUE AND s.is_admin IS NOT TRUE
-        GROUP BY s.id, s.created_at""")
-    gaps = [(r["first_q"] - r["joined"]).total_seconds() / 60.0 for r in cur.fetchall()]
-    gaps = [g for g in gaps if g >= 0]
+        GROUP BY s.id""")
+    first_q = {r["id"]: r["first_q"] for r in cur.fetchall()}
+    before = page_time_for(cur, list(first_q), until=first_q)
+    # Students with no timing recorded before that question are left out.
+    gaps = [d["grand_total_minutes"] for d in before.values() if d["grand_total_minutes"] > 0]
     # The middle value, so one student who first asks weeks later does not
     # distort it.
     out["avg_minutes_to_first_question"] = round(median(gaps), 1) if gaps else None

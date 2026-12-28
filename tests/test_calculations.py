@@ -110,9 +110,13 @@ def test_retention_and_typical_first_question(app):
         event(cur, back, "question_asked", joined + timedelta(minutes=10), '{"q":"x"}')
         event(cur, once, "question_asked", joined + timedelta(minutes=20), '{"q":"x"}')
         event(cur, new, "question_asked", NOW - timedelta(days=1) + timedelta(minutes=900), '{"q":"x"}')
+        for sid, seconds in ((back, 120), (once, 240)):
+            # Seen days before the question, then away: only time in WINK counts.
+            visit(cur, sid, joined - timedelta(days=2), seconds)
+            visit(cur, sid, joined + timedelta(days=1), 600)  # after the question
         out = compute_engagement_insights(cur)
         assert out["retention_pct"] == 50.0
-        assert out["avg_minutes_to_first_question"] == 20.0
+        assert out["avg_minutes_to_first_question"] == 3.0
 
 
 def test_personal_counts_use_the_students_clock(app):
