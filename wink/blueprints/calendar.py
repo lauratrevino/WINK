@@ -8,6 +8,7 @@ from .. import config
 from ..errors import log_error
 from ..extensions import csrf, db_cursor
 from ..security import login_required, page_login_required, rate_limited
+from .chat import check_demo_ai_budget
 from ..services.analytics import log_event
 from ..services.course_colors import ensure_course_colors
 from ..services.deadlines import (PERSONAL_ITEM_CATEGORIES, PERSONAL_ITEM_COLORS, add_personal_item, build_study_plan,
@@ -208,6 +209,9 @@ def study_plan():
 @login_required
 def reprocess_deadlines():
     s = g.student
+    blocked = check_demo_ai_budget(s)
+    if blocked:
+        return blocked
     if not config.DB_URL: return jsonify({"error": "No database"}), 500
     if rate_limited(f"reprocess:{s['id']}", max_calls=30, window_seconds=60):  # anti-bot ceiling only
         return jsonify({"error": "Please wait a few minutes before doing this again."}), 429

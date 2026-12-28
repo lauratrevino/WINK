@@ -374,6 +374,17 @@ def _demo_seconds(row, times):
     return round(found["grand_total_minutes"] * 60) if found else row["duration_seconds"]
 
 
+def _demo_questions(cur, student_ids):
+    """{demo account id: questions the visitor really asked}."""
+    cur.execute("""SELECT student_id, payload FROM events
+                   WHERE student_id = ANY(%s) AND event_type='question_asked'""", (student_ids,))
+    counts = {}
+    for r in cur.fetchall():
+        if not safe_payload(r["payload"]).get("seeded"):
+            counts[r["student_id"]] = counts.get(r["student_id"], 0) + 1
+    return counts
+
+
 def get_demo_usage_stats(cur):
     cur.execute("""
         SELECT COUNT(*) as total_sessions,
@@ -391,8 +402,11 @@ def get_demo_usage_stats(cur):
                    WHERE s.is_demo=TRUE AND s.is_active=TRUE AND a.last_at > %s""",
                 (utcnow_naive() - timedelta(minutes=2),))
     row["active_now"] = cur.fetchone()["n"] or 0
-    cur.execute("SELECT student_id, duration_seconds FROM demo_sessions")
+    cur.execute("SELECT student_id, duration_seconds, questions_asked, ended_reason FROM demo_sessions")
     stored = cur.fetchall()
+    live = [r["student_id"] for r in stored if r["ended_reason"] == "active" and r["student_id"]]
+    row["total_questions_asked"] += sum(_demo_questions(cur, live).values()) - sum(
+        r["questions_asked"] for r in stored if r["ended_reason"] == "active")
     times = page_time_for(cur, [r["student_id"] for r in stored])
     lengths = [_demo_seconds(r, times) for r in stored]
     row["avg_duration_seconds"] = round(sum(lengths) / len(lengths)) if lengths else 0
@@ -429,6 +443,7 @@ def get_demo_session_summaries(cur):
     if not rows:
         return rows
     sids = [r["student_id"] for r in rows if r["student_id"]]
+    asked = _demo_questions(cur, sids)
     cur.execute("SELECT id, is_active FROM students WHERE id = ANY(%s)", (sids,))
     active_by_id = {r["id"]: r["is_active"] for r in cur.fetchall()}
     # Real uploads only -- _seed_demo never fabricates file_uploaded events
@@ -444,6 +459,9 @@ def get_demo_session_summaries(cur):
     for r in rows:
         sid = r["student_id"]
         r["duration_seconds"] = _demo_seconds(r, times)
+        if sid in times or sid in asked:
+            r["questions_asked"] = asked.get(sid, 0)
+        r["visits"] = times[sid]["session_count"] if sid in times else 0
         r["uploads"] = uploads_by_id.get(sid, 0)
         r["is_active"] = bool(active_by_id.get(sid, False))
         usage = token_usage.get(sid, {"tokens": 0, "cost_usd": 0.0})

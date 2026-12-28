@@ -158,7 +158,7 @@
           Upload a syllabus, course calendar, assignment instructions, notes, slides, or hand-outs for each
           class — the more WINK has, the more specific and accurate her answers get. WINK reads
           PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), plain text, photos and images, and video files,
-          of any size. WINK reads the text and describes what it sees in slides, photos and videos.
+          {{ "up to 10 MB each" if s.is_demo else "of any size" }}. WINK reads the text and describes what it sees in slides, photos and videos.
         </p>
         <div class="hero-stats-row" style="margin-top:0;flex-wrap:nowrap;">
           <div class="hero-stat-card docs">
@@ -284,7 +284,7 @@
           <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
             <span class="dz-icon">☁️</span>
             <div class="dz-text">Drag & drop a file here, or <label id="file-label">browse to upload</label></div>
-            <div class="dz-sub">PDF, Word, PowerPoint, Excel, TXT, photos, or video — any size</div>
+            <div class="dz-sub">PDF, Word, PowerPoint, Excel, TXT, photos, or video — {{ "up to 10 MB" if s.is_demo else "any size" }}</div>
           </div>
           <input type="file" id="file-input" accept=".pdf,.docx,.txt,.csv,.md,.rtf,.pptx,.xlsx,image/*,video/*,.heic,.heif" aria-label="Upload a course document">
           <div class="selected-file-single" id="selected-file-single" style="display:none;">

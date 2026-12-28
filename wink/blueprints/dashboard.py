@@ -14,6 +14,8 @@ from ..services.motivation import get_motivation
 from ..services.progress import get_student_progress
 from ..services.email_prefs import set_choices
 from ..universities_list import UNIVERSITIES
+from ..services.demo import doc_limit
+
 
 bp = Blueprint("dashboard", __name__)
 
@@ -40,7 +42,7 @@ def dashboard():
         school = school_name(s)
         ensure_profile(school)
         return render_template("dashboard.html", s=s, admin_email=config.ADMIN_EMAIL, docs=docs,
-                               active="dashboard", max_docs=config.MAX_DOCS_PER_STUDENT,
+                               active="dashboard", max_docs=doc_limit(s, docs),
                                upcoming_deadlines=upcoming_deadlines,
                                questions_this_month=questions_this_month,
                                classifications=config.CLASSIFICATIONS, majors=config.MAJORS,

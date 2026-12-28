@@ -284,6 +284,8 @@ def init_db():
         cur.execute("ALTER TABLE students ADD COLUMN IF NOT EXISTS mfa_enabled BOOLEAN NOT NULL DEFAULT FALSE")
         cur.execute("ALTER TABLE students ADD COLUMN IF NOT EXISTS mfa_backup_codes TEXT DEFAULT '[]'")
         cur.execute("ALTER TABLE students ADD COLUMN IF NOT EXISTS is_demo BOOLEAN DEFAULT FALSE")
+        cur.execute("ALTER TABLE students ADD COLUMN IF NOT EXISTS demo_ai_used INTEGER NOT NULL DEFAULT 0")
+        cur.execute("ALTER TABLE students ADD COLUMN IF NOT EXISTS demo_visitor TEXT NOT NULL DEFAULT ''")
         cur.execute("ALTER TABLE students ADD COLUMN IF NOT EXISTS demo_expires_at TIMESTAMP")
         # Admin accounts are kept out of every usage statistic. Also defined
         # by an Alembic migration; mirrored here like first_generation.

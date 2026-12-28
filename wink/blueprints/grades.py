@@ -6,6 +6,7 @@ from .. import config
 from ..errors import log_error
 from ..extensions import generate_csrf_token
 from ..security import login_required, page_login_required, rate_limited, verified_required
+from .chat import check_demo_ai_budget
 from ..services.analytics import log_event
 from ..services.documents import get_docs
 from ..services.grades import extract_grading_weights, get_grading_weights, store_grading_weights
@@ -54,6 +55,9 @@ def grading_weights():
 @verified_required
 def extract_grading_weights_route():
     s = g.student
+    blocked = check_demo_ai_budget(s)
+    if blocked:
+        return blocked
     data = request.get_json(silent=True) or {}
     course = (data.get("course") or "").strip()
     if not course:
@@ -97,6 +101,7 @@ def save_grading_weights_route():
     # to run for that case.
     if not weights:
         store_grading_weights(s["id"], course, [])
+        log_event(s["id"], "grading_weights_saved", {"course": course})
         return jsonify({"ok": True, "cleared": True})
     if len(weights) > MAX_GRADING_CATEGORIES:
         return jsonify({"error": f"No more than {MAX_GRADING_CATEGORIES} grading categories are supported."}), 400
@@ -128,4 +133,5 @@ def save_grading_weights_route():
     if total > 100 + GRADING_TOTAL_TOLERANCE:
         return jsonify({"error": "Weights add up to more than 100%. Please adjust before saving."}), 400
     store_grading_weights(s["id"], course, weights)
+    log_event(s["id"], "grading_weights_saved", {"course": course})
     return jsonify({"ok": True})

@@ -42,6 +42,9 @@
     }
     th.sortable.sort-asc::after { content: '↑'; opacity: 1; color: #FF8200; }
     th.sortable.sort-desc::after { content: '↓'; opacity: 1; color: #FF8200; }
+  #demo-report { margin-top: 18px; overflow-x: auto; }
+  #demo-report details { margin-top: 10px; }
+  #demo-report li, #demo-report details p { white-space: pre-wrap; margin-bottom: 6px; }
 </style>
 </head>
 <body>
@@ -133,13 +136,14 @@
           <div style="overflow-x:auto;">
             <table style="margin-top:16px;">
               <thead>
-                <tr><th>Started</th><th>Duration</th><th>Questions</th><th>Uploads</th><th>Tokens</th><th>Est. Cost</th><th>Status</th><th></th></tr>
+                <tr><th>Started</th><th>Active time</th><th>Visits</th><th>Questions</th><th>Uploads</th><th>Tokens</th><th>Est. Cost</th><th>Status</th><th></th></tr>
               </thead>
               <tbody id="demo-sessions-tbody">
-                <tr><td colspan="8" style="color:#55627d;">Loading…</td></tr>
+                <tr><td colspan="9" style="color:#55627d;">Loading…</td></tr>
               </tbody>
             </table>
           </div>
+          <div id="demo-report"></div>
         </div>
       </div>
     </div>

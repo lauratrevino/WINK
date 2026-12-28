@@ -14,6 +14,7 @@ from .. import config
 from ..errors import log_error
 from ..extensions import anthropic_client, csrf, generate_csrf_token, db_cursor, release_db
 from ..security import login_required, page_login_required, rate_limited, verified_required
+from ..services.demo import DEMO_AI_LIMIT, use_demo_ai
 from ..services.analytics import log_event, log_token_usage, parse_conversation_messages
 from ..services.deadlines import build_deadlines_context
 from ..services.documents import (build_doc_context, build_global_doc_context, get_docs,
@@ -67,21 +68,6 @@ def _find_unverified_citations(answer_text, known_filenames):
     return sorted(name for name in mentioned if name.lower() not in known_lower)
 
 
-# Demo mode is public and requires no verification — a single IP can start
-# up to 5 demo sessions/hour (see demo.py), and without a tight cap on
-# every AI-consuming action a demo session could otherwise sustain the same
-# usage as a real verified student for hours, entirely unauthenticated.
-# This caps TOTAL AI-consuming actions per demo session — chat messages,
-# practice/study-plan generations, all drawing from one shared budget —
-# rather than giving each endpoint its own separate allowance, since a
-# separate allowance per endpoint doesn't actually bound total cost
-# exposure (a demo user could still rack up 25 chats *and* several rounds
-# of practice generation *and* study plans, each accepted on its own
-# terms). This is what actually bounds cost from an unauthenticated,
-# public feature.
-_DEMO_AI_BUDGET_MAX_CALLS = 25
-_DEMO_AI_BUDGET_WINDOW_SECONDS = 3600  # matches the 1-hour demo session TTL
-
 
 # Safety net behind the system prompt's no-apology rule: strips opening
 # sentences that apologize, concede ("You're absolutely right"), or narrate
@@ -120,18 +106,16 @@ def _strip_apology_opener(text):
     return cleaned.lstrip() if cleaned != text else text
 
 
-def _check_demo_ai_budget(s):
+def check_demo_ai_budget(s):
     """Returns a Flask response tuple to short-circuit the caller with if a
     demo account has hit its shared AI-usage budget; returns None (nothing
     to do) for a real account, or a demo account still within budget."""
     if not s.get("is_demo"):
         return None
-    demo_wait = rate_limited(f"demo-ai-total:{s['id']}", max_calls=_DEMO_AI_BUDGET_MAX_CALLS,
-                              window_seconds=_DEMO_AI_BUDGET_WINDOW_SECONDS)
-    if demo_wait:
+    if not use_demo_ai(s["id"]):
         return jsonify({
-            "error": "You've reached the usage limit for this demo session. "
-                     "Create a free account to keep using WINK!",
+            "error": f"You've used all {DEMO_AI_LIMIT} AI requests in this demo. "
+                     "Everything else still works.",
         }), 429
     return None
 
@@ -171,7 +155,7 @@ def chat():
         s = g.student
         if not config.ANTHROPIC_API_KEY:
             return jsonify({"error": "ANTHROPIC_API_KEY not set"}), 500
-        demo_blocked = _check_demo_ai_budget(s)
+        demo_blocked = check_demo_ai_budget(s)
         if demo_blocked:
             return demo_blocked
         wait = rate_limited(f"chat:{s['id']}", max_calls=60, window_seconds=60)  # anti-bot ceiling only; no human can hit 1/sec
@@ -648,7 +632,7 @@ def generate_practice():
         s = g.student
         if not config.ANTHROPIC_API_KEY:
             return jsonify({"error": "ANTHROPIC_API_KEY not set"}), 500
-        demo_blocked = _check_demo_ai_budget(s)
+        demo_blocked = check_demo_ai_budget(s)
         if demo_blocked:
             return demo_blocked
         wait = rate_limited(f"practice:{s['id']}", max_calls=60, window_seconds=60)  # anti-bot ceiling only
@@ -717,7 +701,7 @@ def generate_study_plan_route():
         s = g.student
         if not config.ANTHROPIC_API_KEY:
             return jsonify({"error": "ANTHROPIC_API_KEY not set"}), 500
-        demo_blocked = _check_demo_ai_budget(s)
+        demo_blocked = check_demo_ai_budget(s)
         if demo_blocked:
             return demo_blocked
         wait = rate_limited(f"study-plan:{s['id']}", max_calls=60, window_seconds=60)  # anti-bot ceiling only

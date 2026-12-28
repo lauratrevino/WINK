@@ -31,11 +31,11 @@ def test_demo_left_open_counts_only_the_time_used(app):
         cur.execute("""INSERT INTO active_time VALUES(%s,'a','dashboard',%s,%s,120),(%s,'b','chat',%s,%s,60)""",
                     (sid, start, start + timedelta(minutes=2), sid, start + timedelta(minutes=2),
                      start + timedelta(minutes=3)))
-        end_demo_session(cur, sid, "expired")  # never used the AI, so the account goes
-        cur.execute("SELECT duration_seconds FROM demo_sessions")
+        end_demo_session(cur, sid, "expired")  # looked around, so the visit history is kept
+        cur.execute("SELECT duration_seconds FROM demo_sessions WHERE student_id=%s", (sid,))
         assert [r["duration_seconds"] for r in cur.fetchall()] == [180]
         cur.execute("SELECT 1 FROM students WHERE id=%s", (sid,))
-        assert cur.fetchone() is None
+        assert cur.fetchone() is not None
         stats = get_demo_usage_stats(cur)
         assert stats["total_sessions"] == 1 and stats["max_duration_seconds"] == 180
         assert stats["active_now"] == 0

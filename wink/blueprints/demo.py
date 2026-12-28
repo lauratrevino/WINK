@@ -3,19 +3,23 @@ import secrets
 import os
 from datetime import date, datetime, timedelta
 
-from flask import Blueprint, redirect, session, url_for
+from flask import Blueprint, abort, current_app, g, redirect, request, session, url_for
+from itsdangerous import BadSignature, URLSafeSerializer
 from werkzeug.security import generate_password_hash
 
 from .. import config
 from ..extensions import csrf, db_cursor
-from ..security import rate_limited
+from ..security import login_required, rate_limited
+from ..services.analytics import log_event
+from ..services.documents import invalidate_student_docs_cache
 from ..services.cron import cron_job
 from ..timeutil import utcnow_naive
-from ..services.demo import delete_unused_expired_demos, end_demo_session
+from ..services.demo import DEMO_TTL_HOURS, delete_unused_expired_demos, end_demo_session
 from ..services.demo_content import build
 
 bp = Blueprint("demo", __name__)
-DEMO_TTL_HOURS = 1
+VISITOR_COOKIE = "wink_demo"
+VISITOR_COOKIE_DAYS = 90
 
 
 def _purge_expired(cur):
@@ -85,7 +89,7 @@ def _seed_past_semester(cur, sid, term, today):
                  sum(missed.values()), json.dumps(missed), ended))
 
 
-def _seed_demo(cur, sid):
+def _seed_demo(cur, sid, first_time=True):
     today = date.today()
     data = build(today)
     completed_ids = []
@@ -139,7 +143,7 @@ def _seed_demo(cur, sid):
     # (a visitor who asked exactly 1 real question showed up as having
     # asked 25).
     event_rows=[]
-    for weeks_ago in range(7,-1,-1):
+    for weeks_ago in (range(7,-1,-1) if first_time else ()):
         base=utcnow_naive()-timedelta(weeks=weeks_ago)
         for dayoff in (0,2,4):
             at=base+timedelta(days=dayoff)
@@ -152,6 +156,8 @@ def _seed_demo(cur, sid):
             event_rows.append(("practice_attempt",{"course":"MATH 1324","correct":True,"seeded":True},base+timedelta(days=3)))
     for did,due in completed_ids:
         event_rows.append(("deadline_completed_toggled",{"deadline_id":did,"completed":True,"seeded":True},datetime.combine(due-timedelta(days=1),datetime.min.time())))
+    if not first_time:
+        event_rows=[]
     for etype,payload,created in event_rows:
         cur.execute("INSERT INTO events(student_id,event_type,payload,created_at) VALUES(%s,%s,%s,%s)",
                     (sid,etype,json.dumps(payload),created))
@@ -164,35 +170,84 @@ def _seed_demo(cur, sid):
                 (sid,"Planning my week",messages))
 
 
+def _signer():
+    return URLSafeSerializer(current_app.secret_key, salt="demo-visitor")
+
+
+def _read_visitor():
+    """(demo account id, visitor id) remembered by this browser."""
+    try:
+        sid, visitor = _signer().loads(request.cookies.get(VISITOR_COOKIE, ""))
+        return int(sid), str(visitor)
+    except (BadSignature, ValueError, TypeError):
+        return None, None
+
+
+def _enter(sid, visitor):
+    session.clear()
+    session.permanent = True
+    session["sid"] = sid
+    session["is_demo"] = True
+    response = redirect(url_for("documents.documents_page"))
+    response.set_cookie(VISITOR_COOKIE, _signer().dumps([sid, visitor]), max_age=VISITOR_COOKIE_DAYS * 86400,
+                        httponly=True, samesite="Lax", secure=current_app.config["SESSION_COOKIE_SECURE"])
+    return response
+
+
 @bp.route("/demo/start", methods=["POST"])
 def start_demo():
     if not config.DB_URL:
         return "Demo mode requires the database.", 503
-    # Capped per source IP: each demo session carries up to a 25-call AI
-    # budget (see chat.py), so an unbounded number of sessions from one
-    # address is a real cost-exposure surface. This is a meaningful
-    # limit, not a complete fix — IP-based limits are inherently weak
-    # against VPNs/proxies/distributed requests, so a motivated abuser
-    # can still route around it — but 3/hour is generous for a real
-    # visitor restarting a demo they messed up while keeping the
-    # single-IP worst case bounded.
-    wait = rate_limited(f"demo-start:{__import__('flask').request.remote_addr}", max_calls=3, window_seconds=3600)
-    if wait:
-        return "Too many demo sessions started from this connection. Please try again later.", 429
-    old_sid=session.get("sid") if session.get("is_demo") else None
-    if old_sid:
-        delete_demo_student(old_sid, reason="replaced")
+    remembered, visitor = _read_visitor()
+    current = session.get("sid") if session.get("is_demo") else None
     with db_cursor(commit=True) as cur:
         _purge_expired(cur)
+        # A returning visitor picks up the same demo until it expires.
+        cur.execute("""UPDATE students SET is_active=TRUE WHERE id = %s AND is_demo=TRUE
+                       AND demo_expires_at > NOW() RETURNING id, demo_visitor""", (current or remembered,))
+        found = cur.fetchone()
+    if found:
+        log_event(found["id"], "demo_returned", {})
+        return _enter(found["id"], found["demo_visitor"])
+    # Capped per source IP: each new demo carries its own AI budget, so
+    # unlimited new sessions from one address would be a real cost exposure.
+    if rate_limited(f"demo-start:{request.remote_addr}", max_calls=3, window_seconds=3600):
+        return "Too many demo sessions started from this connection. Please try again later.", 429
+    visitor = visitor or secrets.token_hex(12)
+    with db_cursor(commit=True) as cur:
         token=secrets.token_hex(8)
         email=f"demo-{token}@wink-demo.invalid"
-        cur.execute("""INSERT INTO students(email,password_hash,first_name,last_name,classification,major,university,preferred_language,email_verified,is_active,is_demo,demo_expires_at)
-                       VALUES(%s,%s,'DemoWINK','Demo','Freshman','Business','Demo State University','',TRUE,TRUE,TRUE,NOW() + %s * INTERVAL '1 hour') RETURNING id""",
-                    (email,generate_password_hash(secrets.token_urlsafe(24)),DEMO_TTL_HOURS))
+        cur.execute("""INSERT INTO students(email,password_hash,first_name,last_name,classification,major,university,preferred_language,email_verified,is_active,is_demo,demo_expires_at,demo_visitor)
+                       VALUES(%s,%s,'DemoWINK','Demo','Freshman','Business','Demo State University','',TRUE,TRUE,TRUE,NOW() + %s * INTERVAL '1 hour',%s) RETURNING id""",
+                    (email,generate_password_hash(secrets.token_urlsafe(24)),DEMO_TTL_HOURS,visitor))
         sid=cur.fetchone()["id"]
         _seed_demo(cur,sid)
-    session.clear(); session.permanent=False
-    session["sid"]=sid; session["is_demo"]=True
+        cur.execute("""INSERT INTO demo_sessions(started_at, ended_at, duration_seconds, questions_asked, ended_reason, student_id)
+                       VALUES (NOW(), NOW(), 0, 0, 'active', %s)""", (sid,))
+    return _enter(sid, visitor)
+
+
+@bp.route("/demo/reset", methods=["POST"])
+@login_required
+def reset_demo():
+    """Puts the sample data back. What the visitor did stays in Analytics."""
+    s = g.student
+    if not s.get("is_demo"):
+        abort(404)
+    sid = s["id"]
+    with db_cursor(commit=True) as cur:
+        for table in ("document_chunks", "deadlines", "documents", "past_documents", "semester_history",
+                      "practice_questions", "grading_weights", "course_colors"):
+            cur.execute(f"DELETE FROM {table} WHERE student_id=%s", (sid,))
+        # Hidden rather than erased, so the questions asked stay on record.
+        cur.execute("UPDATE conversations SET deleted_at=NOW() WHERE student_id=%s AND deleted_at IS NULL", (sid,))
+        _seed_demo(cur, sid, first_time=False)
+    folder = os.path.join(config.UPLOAD_FOLDER, str(sid))
+    for name in os.listdir(folder):
+        if not name.startswith(f"demo_{sid}_"):
+            os.remove(os.path.join(folder, name))
+    invalidate_student_docs_cache(sid)
+    log_event(sid, "demo_reset", {})
     return redirect(url_for("documents.documents_page"))
 
 

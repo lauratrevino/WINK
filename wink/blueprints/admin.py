@@ -5,6 +5,7 @@ from .. import config
 from ..errors import log_error
 from ..extensions import generate_csrf_token, db_cursor
 from ..security import admin_page_required, admin_required
+from ..services.demo_report import visitor_report
 from ..services.activity import viewer_zone
 from ..services.analytics import (anonymize_student_record, compute_engagement_insights,
                                    get_demo_session_summaries, get_demo_usage_stats, get_page_time_breakdown,
@@ -424,6 +425,20 @@ def delete_student():
         return jsonify({"success": True, "email": target["email"]})
     except Exception as e:
         log_error("admin.delete_student", e)
+        return jsonify({"error": "Something went wrong on our end. Please try again."}), 500
+
+
+@bp.route("/demo-visitor/<int:sid>")
+@admin_required
+def demo_visitor(sid):
+    try:
+        with db_cursor() as cur:
+            report = visitor_report(cur, sid)
+        if report is None:
+            return jsonify({"error": "That demo is no longer on file."}), 404
+        return jsonify(report)
+    except Exception as e:
+        log_error("admin.demo_visitor", e)
         return jsonify({"error": "Something went wrong on our end. Please try again."}), 500
 
 

@@ -1,7 +1,23 @@
 
 from .. import config
 from ..errors import log_error
+from ..extensions import db_cursor
 from .analytics import get_page_time_by_session, safe_payload
+
+DEMO_TTL_HOURS = 24 * 7
+DEMO_AI_LIMIT = 50            # AI requests for the whole demo
+DEMO_MAX_UPLOADS = 5          # the visitor's own files, beside the samples
+DEMO_MAX_FILE_BYTES = 10 * 1024 * 1024
+# A demo this short, with no AI use, was never really looked at.
+MIN_ENGAGED_SECONDS = 30
+
+
+def use_demo_ai(student_id):
+    """Counts one AI request. False once the demo has used them all."""
+    with db_cursor(commit=True) as cur:
+        cur.execute("""UPDATE students SET demo_ai_used = demo_ai_used + 1
+                       WHERE id=%s AND demo_ai_used < %s RETURNING id""", (student_id, DEMO_AI_LIMIT))
+        return cur.fetchone() is not None
 
 
 def log_demo_session_ended(cur, student_id, reason):
@@ -39,8 +55,9 @@ def log_demo_session_ended(cur, student_id, reason):
         # Time actually spent using the demo, not the time until WINK noticed
         # that it had ended.
         duration_seconds = round(get_page_time_by_session(cur, student_id)["grand_total_minutes"] * 60)
-        cur.execute("""UPDATE demo_sessions SET duration_seconds=%s, questions_asked=%s WHERE student_id=%s""",
-                    (duration_seconds, questions_asked, student_id))
+        cur.execute("""UPDATE demo_sessions SET duration_seconds=%s, questions_asked=%s, ended_reason=%s, ended_at=NOW()
+                       WHERE student_id=%s""",
+                    (duration_seconds, questions_asked, reason, student_id))
         if not cur.rowcount:
             cur.execute("""INSERT INTO demo_sessions(started_at, ended_at, duration_seconds, questions_asked, ended_reason, student_id)
                            VALUES (%s, NOW(), %s, %s, %s, %s)""",
@@ -68,7 +85,7 @@ def end_demo_session(cur, student_id, reason):
     identifying — only the same usage/interaction data a registered
     student's account accumulates.
     """
-    if reason == "expired" and not demo_used_tokens(cur, student_id):
+    if reason == "expired" and not demo_used_tokens(cur, student_id) and not demo_was_explored(cur, student_id):
         # An expired demo that never used the AI has nothing worth keeping,
         # so its account is removed. It is still counted in the statistics.
         log_demo_session_ended(cur, student_id, reason)
@@ -86,6 +103,11 @@ def demo_used_tokens(cur, student_id):
                    WHERE student_id=%s AND (COALESCE(input_tokens,0) + COALESCE(output_tokens,0)) > 0
                    LIMIT 1""", (student_id,))
     return cur.fetchone() is not None
+
+
+def demo_was_explored(cur, student_id):
+    cur.execute("SELECT COALESCE(SUM(seconds), 0) AS n FROM active_time WHERE student_id=%s", (student_id,))
+    return cur.fetchone()["n"] >= MIN_ENGAGED_SECONDS
 
 
 def hard_delete_demo(cur, student_id, keep_stats=False):
@@ -113,7 +135,9 @@ def delete_unused_expired_demos(cur):
                      AND NOT EXISTS (
                        SELECT 1 FROM token_usage t
                        WHERE t.student_id = s.id
-                         AND (COALESCE(t.input_tokens,0) + COALESCE(t.output_tokens,0)) > 0)""")
+                         AND (COALESCE(t.input_tokens,0) + COALESCE(t.output_tokens,0)) > 0)
+                     AND (SELECT COALESCE(SUM(a.seconds), 0) FROM active_time a
+                          WHERE a.student_id = s.id) < %s""", (MIN_ENGAGED_SECONDS,))
     ids = [r["id"] for r in cur.fetchall()]
     for sid in ids:
         cur.execute("SELECT 1 FROM demo_sessions WHERE student_id=%s", (sid,))
@@ -155,7 +179,8 @@ def purge_demo_data_before_today(cur):
     Returns a dict of counts for the confirmation toast.
     """
     cur.execute("""SELECT id FROM students
-                   WHERE is_demo=TRUE AND created_at < (NOW() AT TIME ZONE %s)::date""",
+                   WHERE is_demo=TRUE AND created_at < (NOW() AT TIME ZONE %s)::date
+                     AND demo_expires_at < NOW()""",
                 (config.APP_TIMEZONE,))
     target_ids = [r["id"] for r in cur.fetchall()]
 
@@ -169,7 +194,9 @@ def purge_demo_data_before_today(cur):
         cur.execute("DELETE FROM students WHERE id = ANY(%s)", (target_ids,))
 
     cur.execute("""DELETE FROM demo_sessions
-                   WHERE started_at < (NOW() AT TIME ZONE %s)::date""",
+                   WHERE started_at < (NOW() AT TIME ZONE %s)::date
+                     AND (student_id IS NULL OR student_id NOT IN (
+                          SELECT id FROM students WHERE is_demo=TRUE AND demo_expires_at >= NOW()))""",
                 (config.APP_TIMEZONE,))
     sessions_deleted = cur.rowcount
 
@@ -179,3 +206,11 @@ def purge_demo_data_before_today(cur):
         "events_deleted": events_deleted,
         "document_chunks_deleted": chunks_deleted,
     }
+
+
+def doc_limit(student, docs):
+    """Total documents this account can show: the demo holds its samples plus a few of the visitor's own."""
+    if not student.get("is_demo"):
+        return config.MAX_DOCS_PER_STUDENT
+    samples = sum(1 for d in docs if (d.get("filename") or "").startswith(f"demo_{student['id']}_"))
+    return min(config.MAX_DOCS_PER_STUDENT, samples + DEMO_MAX_UPLOADS)

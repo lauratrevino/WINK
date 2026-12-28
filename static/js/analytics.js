@@ -235,7 +235,7 @@
         title: 'Purge old demo data?',
         message: "This is IRREVERSIBLE — every demo account, and everything it produced " +
           "(conversations, documents, deadlines, tokens/cost, its demo_sessions history), " +
-          "is permanently deleted, EXCEPT demo activity from today. Use this to clear out " +
+          "is permanently deleted, EXCEPT demo activity from today and demos visitors can still return to. Use this to clear out " +
           "old testing runs before they skew the Demo tab's totals.",
         confirmLabel: 'Purge',
         danger: true
@@ -409,13 +409,14 @@
       const tbody = document.getElementById('demo-sessions-tbody');
       if (!tbody) return;
       if (!sessions.length) {
-        tbody.innerHTML = '<tr><td colspan="8" style="color:#55627d;">No demo sessions yet.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" style="color:#55627d;">No demo sessions yet.</td></tr>';
         return;
       }
       tbody.innerHTML = sessions.map(s => `
         <tr>
           <td>${escapeHtml(s.started)}</td>
           <td>${formatDemoDuration(s.duration_seconds)}</td>
+          <td>${s.visits}</td>
           <td><span class="badge badge-orange">${s.questions_asked}</span></td>
           <td>${s.uploads}</td>
           <td style="color:#55627d;">${formatTokenCount(s.total_tokens)}</td>
@@ -423,13 +424,41 @@
           <td>${s.is_active
             ? '<span class="badge badge-active">Active</span>'
             : `<span style="color:#55627d;">${escapeHtml(s.ended_reason)}</span>`}</td>
-          <td>${s.student_id && s.questions_asked > 0
-            ? `<button class="tab-btn demo-view-btn" style="padding:4px 10px;font-size:11px;" data-sid="${s.student_id}">View</button>`
+          <td>${s.student_id ? `<button class="tab-btn demo-report-btn" data-sid="${s.student_id}">Report</button>` : ''}
+            ${s.student_id && s.questions_asked > 0
+            ? `<button class="tab-btn demo-view-btn" data-sid="${s.student_id}">View</button>`
             : ''}</td>
         </tr>`).join('');
+      tbody.querySelectorAll('.demo-report-btn').forEach(btn => {
+        btn.addEventListener('click', () => showDemoReport(parseInt(btn.dataset.sid, 10)));
+      });
       tbody.querySelectorAll('.demo-view-btn').forEach(btn => {
         btn.addEventListener('click', () => viewDemoConversation(parseInt(btn.dataset.sid, 10)));
       });
+    }
+
+    async function showDemoReport(sid) {
+      const box = document.getElementById('demo-report');
+      box.textContent = 'Loading…';
+      try {
+        const res = await fetch('/demo-visitor/' + sid);
+        const d = await res.json();
+        if (!res.ok) { box.textContent = d.error || 'Could not load the report.'; return; }
+        const table = (head, rows) => `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead>` +
+          `<tbody>${rows.map(r => `<tr>${r.map(c => `<td>${escapeHtml(String(c))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+        box.innerHTML = `<h3>Demo visitor report</h3>
+          <p><strong>Visits:</strong> ${d.total_visits} · <strong>Days:</strong> ${d.days} ·
+             <strong>Active time:</strong> ${d.total_minutes} min · <strong>Returned:</strong> ${d.returned ? 'Yes' : 'No'}</p>` +
+          table(['Date', 'Started', 'Left', 'Active min', 'Last page'], d.visits.map(v => [v.date, v.start, v.end, v.minutes, v.last_page])) +
+          '<h4>Time by feature</h4>' +
+          table(['Feature', 'Minutes', 'Visits it was used in'], d.features.map(f => [f.page, f.minutes, f.visits])) +
+          d.visits.map(v => `<details><summary>${escapeHtml(v.date)}, ${escapeHtml(v.start)}: what they did</summary>
+            <p>${v.path.map(p => `${escapeHtml(p.page)} (${p.minutes} min)`).join(' → ')}</p>
+            <ul>${v.actions.map(a => `<li>${escapeHtml(a.time)} ${escapeHtml(a.text)}</li>`).join('')}</ul></details>`).join('');
+        box.scrollIntoView({ behavior: 'smooth' });
+      } catch (e) {
+        box.textContent = 'Could not load the report.';
+      }
     }
 
     // Distributions > Pages Used and Time Spent. Bar length = share of all

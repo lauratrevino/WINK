@@ -10,6 +10,8 @@ from .. import config
 from ..errors import log_error
 from ..extensions import generate_csrf_token, db_cursor, run_in_background
 from ..security import login_required, page_login_required, admin_required, file_signature_valid, rate_limited, verified_required
+from ..services.demo import DEMO_MAX_FILE_BYTES, DEMO_MAX_UPLOADS, doc_limit
+from .chat import check_demo_ai_budget
 from ..services.analytics import log_event
 from ..services.course_colors import ensure_course_colors, purge_course_data_if_gone
 from ..services.vision import vision_available
@@ -51,7 +53,7 @@ def documents_page():
         return render_template("documents.html", s=s, admin_email=config.ADMIN_EMAIL, docs=docs,
                                grouped_docs=grouped_docs, known_courses=course_names,
                                course_colors=course_colors,
-                               active="documents", max_docs=config.MAX_DOCS_PER_STUDENT,
+                               active="documents", max_docs=doc_limit(s, docs),
                                past=past_documents(s["id"]))
     except Exception as e:
         log_error("documents.documents", e)
@@ -110,7 +112,25 @@ def upload_file():
         if not file_signature_valid(file, ext):
             return jsonify({"error": f"This file doesn't look like a valid .{ext} file — it may be corrupted or mislabeled."}), 400
 
+        if s.get("is_demo"):
+            file.stream.seek(0, os.SEEK_END)
+            size = file.stream.tell()
+            file.stream.seek(0)
+            if size > DEMO_MAX_FILE_BYTES:
+                return jsonify({"error": "Demo files can be up to 10 MB each."}), 400
+            if not temporary:
+                with db_cursor() as cur:
+                    cur.execute("""SELECT COUNT(*) AS n FROM documents WHERE student_id=%s
+                                   AND filename NOT LIKE %s AND lower(orig_name) != lower(%s)""",
+                                (s["id"], f"demo_{s['id']}_%", file.filename))
+                    if cur.fetchone()["n"] >= DEMO_MAX_UPLOADS:
+                        return jsonify({"error": f"The demo holds {DEMO_MAX_UPLOADS} of your own files. "
+                                                 "Delete one to add another."}), 400
+
         if temporary:
+            blocked = check_demo_ai_budget(s)
+            if blocked:
+                return blocked
             tmp_name = f"{uuid.uuid4().hex[:8]}_{secure_filename(file.filename)}"
             tmp_path = os.path.join(config.UPLOAD_FOLDER, tmp_name)
             try:
@@ -131,18 +151,6 @@ def upload_file():
                 "no_ocr_warning": ext in config.IMAGE_EXTS and not vision_available()
             })
 
-        # Demo accounts already start with seeded sample documents (see
-        # demo.py's _seed_demo(), inserted directly, not through this
-        # route) — that's enough for a demo to be useful. Letting a demo
-        # account keep adding its own permanent documents beyond that is
-        # unbounded, unauthenticated storage and AI cost (each triggers
-        # deadline-extraction and, if configured, embedding generation)
-        # with no real account behind it. Temporary/session-only uploads
-        # above are unaffected — those are ephemeral and already rate-limited.
-        if s.get("is_demo"):
-            return jsonify({"error": "Demo accounts can't upload additional documents — "
-                                      "create a free account to upload your own."}), 403
-
         course = request.form.get("course", "").strip()[:100]
         crn = request.form.get("crn", "").strip()[:30]
         if not course:
@@ -152,6 +160,10 @@ def upload_file():
         doc_type = (request.form.get("doc_type") or "other").strip().lower()
         if doc_type not in config.DOC_TYPES:
             return jsonify({"error": "Invalid document type."}), 400
+
+        blocked = check_demo_ai_budget(s)  # reading a file uses the AI
+        if blocked:
+            return blocked
 
         existing = None
         if config.DB_URL:
@@ -274,7 +286,7 @@ def delete_file():
         doc_id = (request.get_json() or {}).get("doc_id")
         if config.DB_URL and doc_id:
             with db_cursor(commit=True) as cur:
-                cur.execute("SELECT filename, course FROM documents WHERE id=%s AND student_id=%s", (doc_id, s["id"]))
+                cur.execute("SELECT filename, orig_name, course FROM documents WHERE id=%s AND student_id=%s", (doc_id, s["id"]))
                 doc = cur.fetchone()
                 if doc:
                     fp = os.path.join(config.UPLOAD_FOLDER, str(s["id"]), doc["filename"])
@@ -282,7 +294,7 @@ def delete_file():
                     cur.execute("UPDATE deadlines SET document_id=NULL WHERE completed IS TRUE AND document_id=%s", (doc_id,))
                     cur.execute("DELETE FROM documents WHERE id=%s", (doc_id,))
             if doc:
-                log_event(s["id"], "file_deleted", {"doc_id": doc_id})
+                log_event(s["id"], "file_deleted", {"doc_id": doc_id, "name": doc["orig_name"]})
                 purge_course_data_if_gone(s["id"], doc["course"])
         invalidate_student_docs_cache(s["id"])
         return jsonify({"success": True, "docs": get_docs(s["id"])})
