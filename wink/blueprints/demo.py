@@ -50,6 +50,41 @@ def delete_demo_student(student_id, reason="logout"):
         end_demo_session(cur, student_id, reason)
 
 
+def _seed_past_semester(cur, sid, term, today):
+    """A made-up previous semester, so the demo shows how My History builds up."""
+    year = int(term.split()[1])
+    if term.startswith("Spring"):
+        past, ended = build(date(year - 1, 12, 1)), datetime(year - 1, 12, 15)
+    else:
+        past, ended = build(date(year, 5, 1)), datetime(year, 5, 15)
+    ended = min(ended, datetime.combine(today, datetime.min.time()))
+    # Different classes from this semester's.
+    names = {"UNIV 1301": "PSYC 1301", "ENGL 1301": "COMM 1302", "MATH 1324": "MATH 1314",
+             "HIST 1301": "POLS 2305", "BIOL 1305": "GEOL 1313"}
+    for info in past["courses"]:
+        info["course"] = names.get(info["course"], info["course"])
+    done = on_time = number = 0
+    missed = {}
+    for info in past["courses"]:
+        for title, due in info["due"]:
+            number += 1
+            if number % 13 == 0:  # a few were missed, as in real life
+                missed[info["course"]] = missed.get(info["course"], 0) + 1
+                continue
+            late = number % 9 == 0
+            done += 1
+            on_time += not late
+            finished = datetime.combine(due + timedelta(days=2 if late else -1), datetime.min.time().replace(hour=18))
+            cur.execute("""INSERT INTO deadlines(student_id,course,title,due_date,status,completed,completed_at,closed)
+                           VALUES(%s,%s,%s,%s,'confirmed',TRUE,%s,TRUE)""",
+                        (sid, info["course"], title, due, finished))
+    cur.execute("""INSERT INTO semester_history(student_id,label,courses,completed,on_time,missed,missed_by_course,
+                       questions,active_days,practiced,ended_at)
+                   VALUES(%s,%s,%s,%s,%s,%s,%s,86,54,12,%s)""",
+                (sid, past["term"], ", ".join(sorted(c["course"] for c in past["courses"])), done, on_time,
+                 sum(missed.values()), json.dumps(missed), ended))
+
+
 def _seed_demo(cur, sid):
     today = date.today()
     data = build(today)
@@ -82,6 +117,8 @@ def _seed_demo(cur, sid):
         cur.execute("""INSERT INTO practice_questions(student_id,course,question,answer,explanation,interval_days,correct_streak,next_review_date,last_attempted_at)
                        VALUES(%s,%s,%s,%s,%s,2,1,%s,NOW()-INTERVAL '2 days')""",
                     (sid, course, question, answer, why, today + timedelta(days=2)))
+
+    _seed_past_semester(cur, sid, data["term"], today)
 
     # Personal to-dos are dated from today, so the week is never empty,
     # even during a break.

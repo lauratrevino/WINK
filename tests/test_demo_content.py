@@ -24,6 +24,6 @@ def test_demo_seeds_five_courses(app, client):
     with client.session_transaction() as s:
         sid = s["sid"]
     with app.app_context(), db_cursor() as cur:
-        cur.execute("SELECT COUNT(DISTINCT course) n, COUNT(*) total FROM deadlines WHERE student_id=%s AND NOT COALESCE(is_personal,FALSE)", (sid,))
+        cur.execute("SELECT COUNT(DISTINCT course) n, COUNT(*) total FROM deadlines WHERE student_id=%s AND NOT COALESCE(is_personal,FALSE) AND NOT closed", (sid,))
         row = cur.fetchone()
         assert row["n"] == 5 and row["total"] >= 45

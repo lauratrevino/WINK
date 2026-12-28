@@ -250,6 +250,10 @@ def get_progress_summary(student_id, days_back=30):
             completed_this_week = _completed_this_week(cur, student_id, zone)
             by_course = _by_course_breakdown(cur, student_id, zone)
             past_missed = missed_from_past(cur, student_id)
+            cur.execute("SELECT 1 FROM semester_history WHERE student_id=%s LIMIT 1", (student_id,))
+            past_terms = cur.fetchone() is not None
+            cur.execute("SELECT DISTINCT course FROM documents WHERE student_id=%s", (student_id,))
+            current = {r["course"] for r in cur.fetchall()}
 
         # Missed deadlines from finished semesters still count against the rates.
         completion["total"] += sum(past_missed.values())
@@ -258,6 +262,10 @@ def get_progress_summary(student_id, days_back=30):
         for course, n in past_missed.items():
             by_course.append({"course": course, "total": n, "completed": 0, "on_time": 0, "practice_total": 0,
                               "practice_attempted": 0, "avg_streak": 0.0, "color": "#94A3B8"})
+
+        # Once there is history, the class bars show this semester only.
+        if past_terms and current:
+            by_course = [row for row in by_course if row["course"] in current]
 
         noticed = _generate_noticed_insights(this_week_q, last_week_q, completed_this_week)
 

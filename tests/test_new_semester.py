@@ -163,3 +163,11 @@ def test_progress_page_uses_the_real_course_colors(app, client):
     page = client.get("/progress-page").data.decode()
     for i, color in enumerate(WINK_COURSE_COLOR_PALETTE):
         assert f".course-color-{i}{{background:{color}}}" in page
+
+
+def test_demo_shows_a_past_semester_with_its_own_classes(app, client):
+    client.post("/demo/start")
+    past = row(app, "SELECT courses, completed, missed FROM semester_history")
+    assert "PSYC 1301" in past["courses"] and past["completed"] > 30 and past["missed"] > 0
+    classes = [c["course"] for c in client.get("/progress-data").get_json()["by_course"]]
+    assert len(classes) == 5 and "PSYC 1301" not in classes
