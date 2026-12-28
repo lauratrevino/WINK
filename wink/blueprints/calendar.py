@@ -2,7 +2,7 @@ import concurrent.futures
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from flask import Blueprint, g, jsonify, render_template, request
+from flask import Blueprint, g, jsonify, redirect, render_template, request, url_for
 
 from .. import config
 from ..errors import log_error
@@ -19,6 +19,7 @@ from ..services.documents import get_docs
 from ..services.analytics import student_zone
 from ..services.semester import term_of
 from ..services.cron import cron_job
+from ..services.sample_data import DOMAIN as SAMPLE_DOMAIN
 from ..services.email import send_email
 from ..services.email_prefs import footer
 
@@ -45,6 +46,14 @@ def deadlines():
 @page_login_required
 def calendar_page():
     s = g.student
+    # The demo site's made-up students open where their classes begin (January
+    # for spring) until that month arrives. Real students are not affected.
+    if s["email"].endswith(SAMPLE_DOMAIN) and not request.args.get("date"):
+        today = datetime.now().date()
+        first = min((str(d["due_date"]) for d in get_all_deadlines(s["id"])
+                     if d.get("due_date") and not d.get("is_personal") and not d.get("closed")), default=None)
+        if first and first[:7] > today.isoformat()[:7]:
+            return redirect(url_for("calendar.calendar_page", date=first[:10]))
     docs = get_docs(s["id"])
     course_names = sorted({(d.get("course") or "").strip() for d in docs
                             if (d.get("course") or "").strip()}, key=str.lower)
