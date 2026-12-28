@@ -815,6 +815,17 @@
         document.getElementById('empty-state').style.display = 'block';
       }
 
+      // The demo opens where this semester's classes begin (January for
+      // spring) until that month arrives.
+      if (!linkedDate && document.querySelector('.demo-bar')) {
+        const first = allDeadlines.filter(d => d.due_date && !d.is_personal && !d.closed)
+          .map(d => d.due_date).sort()[0];
+        if (first) {
+          const [y, m] = first.split('-').map(Number);
+          if (y * 12 + m - 1 > viewYear * 12 + viewMonth) { viewYear = y; viewMonth = m - 1; }
+        }
+      }
+
       renderLegend();
       renderCalendar();
 
