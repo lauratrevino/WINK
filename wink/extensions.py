@@ -607,6 +607,8 @@ def init_db():
             student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
             filename TEXT NOT NULL, orig_name TEXT NOT NULL, course TEXT NOT NULL,
             uploaded_at TIMESTAMP, archived_at TIMESTAMP NOT NULL DEFAULT NOW())""")
+        # Set once a finished deadline has been counted in a semester summary.
+        cur.execute("ALTER TABLE deadlines ADD COLUMN IF NOT EXISTS closed BOOLEAN NOT NULL DEFAULT FALSE")
         # One summary per finished semester, for My History on the Progress page.
         cur.execute("""CREATE TABLE IF NOT EXISTS semester_history (
             id SERIAL PRIMARY KEY,

@@ -238,7 +238,7 @@ def reprocess_deadlines():
                 docs_skipped_empty += 1
                 continue
             with db_cursor(commit=True) as cur:
-                cur.execute("DELETE FROM deadlines WHERE document_id=%s", (d["id"],))
+                cur.execute("DELETE FROM deadlines WHERE document_id=%s AND completed IS NOT TRUE", (d["id"],))
             insert_deadlines(s["id"], d["id"], d["course"], found)
             docs_processed += 1
             total_found += len(found)

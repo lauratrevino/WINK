@@ -101,7 +101,7 @@ def update_profile():
                 # uploaded documents, and from any 'ALL universities' global
                 # document, are untouched (a global doc's student_id is NULL,
                 # so this can never match a personal upload).
-                cur.execute("""DELETE FROM deadlines WHERE student_id=%s AND document_id IN (
+                cur.execute("""DELETE FROM deadlines WHERE student_id=%s AND completed IS NOT TRUE AND document_id IN (
                                SELECT id FROM documents WHERE student_id IS NULL
                                AND lower(university) != lower(%s) AND lower(university) != 'all')""",
                             (s["id"], university))

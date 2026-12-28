@@ -207,6 +207,9 @@ def upload_file():
                     if existing:
                         # The new document is safely inserted — now it's safe to remove
                         # the old one it's replacing.
+                        # Finished work follows the new file.
+                        cur.execute("UPDATE deadlines SET document_id=%s WHERE completed IS TRUE AND document_id=%s",
+                                    (new_doc_id, existing["id"]))
                         cur.execute("DELETE FROM documents WHERE id=%s", (existing["id"],))
                         replaced = True
                 # Only now that the change is saved is the old file removed.
@@ -276,6 +279,7 @@ def delete_file():
                 if doc:
                     fp = os.path.join(config.UPLOAD_FOLDER, str(s["id"]), doc["filename"])
                     if os.path.exists(fp): os.remove(fp)
+                    cur.execute("UPDATE deadlines SET document_id=NULL WHERE completed IS TRUE AND document_id=%s", (doc_id,))
                     cur.execute("DELETE FROM documents WHERE id=%s", (doc_id,))
             if doc:
                 log_event(s["id"], "file_deleted", {"doc_id": doc_id})
@@ -390,6 +394,8 @@ def upload_global_document():
                                 (saved, orig, label, size, content, university))
                     new_doc_id = cur.fetchone()["id"]
                     if existing:
+                        cur.execute("UPDATE deadlines SET document_id=%s WHERE completed IS TRUE AND document_id=%s",
+                                    (new_doc_id, existing["id"]))
                         cur.execute("DELETE FROM deadlines WHERE document_id=%s", (existing["id"],))
                         cur.execute("DELETE FROM documents WHERE id=%s", (existing["id"],))
                         old_fp = os.path.join(folder, existing["filename"])
@@ -448,6 +454,7 @@ def delete_global_document():
                 if doc:
                     fp = os.path.join(config.UPLOAD_FOLDER, "global", doc["filename"])
                     if os.path.exists(fp): os.remove(fp)
+                    cur.execute("UPDATE deadlines SET document_id=NULL WHERE completed IS TRUE AND document_id=%s", (doc_id,))
                     cur.execute("DELETE FROM documents WHERE id=%s", (doc_id,))
             if doc:
                 invalidate_global_docs_cache(None if doc["university"] == "ALL" else doc["university"])

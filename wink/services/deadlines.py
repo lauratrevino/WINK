@@ -1,3 +1,5 @@
+from difflib import SequenceMatcher
+import re
 import calendar as _pycalendar
 import secrets
 from datetime import datetime, timedelta
@@ -91,13 +93,49 @@ def extract_deadlines(content, today=None, student_id=None):
         return []
 
 
+def _title_match(a, b):
+    """How alike two titles are, from 0 to 1. Different numbers never match."""
+    a, b = (re.sub(r"[^a-z0-9 ]", "", (t or "").lower()).strip() for t in (a, b))
+    if re.findall(r"\d+", a) != re.findall(r"\d+", b):
+        return 0
+    return SequenceMatcher(None, a, b).ratio()
+
+
+def _not_already_done(cur, student_id, document_id, course, items):
+    """Returns the items still to add. An item the student already finished is
+    linked to this file instead, so its checkmark stays and it isn't doubled."""
+    cur.execute("""SELECT id, title, due_date FROM deadlines WHERE student_id=%s AND completed IS TRUE
+                   AND closed IS NOT TRUE AND is_personal IS NOT TRUE
+                   AND lower(trim(course))=lower(trim(%s)) AND (document_id=%s OR document_id IS NULL)""",
+                (student_id, course, document_id))
+    done = {r["id"]: r for r in cur.fetchall()}
+    left = list(items)
+
+    def link(item, row):
+        cur.execute("UPDATE deadlines SET document_id=%s, due_date=%s WHERE id=%s",
+                    (document_id, item["due_date"], row["id"]))
+        del done[row["id"]]
+        left.remove(item)
+
+    for item in list(left):  # same day, similar title
+        same_day = [r for r in done.values() if str(r["due_date"]) == str(item["due_date"])]
+        best = max(same_day, key=lambda r: _title_match(r["title"], item["title"]), default=None)
+        if best and _title_match(best["title"], item["title"]) >= 0.6:
+            link(item, best)
+    for item in list(left):  # the date moved: only an exact, unambiguous title
+        same_title = [r for r in done.values() if _title_match(r["title"], item["title"]) == 1]
+        if len(same_title) == 1 and sum(_title_match(i["title"], item["title"]) == 1 for i in items) == 1:
+            link(item, same_title[0])
+    return left
+
+
 def insert_deadlines(student_id, document_id, course, items):
     if not config.DB_URL or not items:
         return []
     try:
         with db_cursor(commit=True) as cur:
             ids = []
-            for it in items:
+            for it in _not_already_done(cur, student_id, document_id, course, items):
                 cur.execute("""INSERT INTO deadlines (student_id, document_id, course, title, due_date, source_snippet, status)
                                VALUES (%s, %s, %s, %s, %s, %s, 'detected') RETURNING id""",
                             (student_id, document_id, course, it["title"], it["due_date"], it.get("source_snippet", "")))

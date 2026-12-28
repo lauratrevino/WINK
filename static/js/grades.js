@@ -168,6 +168,7 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(save),
+          keepalive: true, // still sent if the page is closing
         });
         if (res.ok) { hideExtractMessage(); return; }
         const data = await res.json().catch(() => ({}));
@@ -176,6 +177,9 @@
         showExtractMessage(`Not saved for ${save.course}. Check your connection and try again.`);
       }
     }
+
+    // Send an edit made just before leaving the page.
+    window.addEventListener('pagehide', saveWeightsNow);
 
     function recompute() {
       const rows = getRows().filter(r => r.category && !isNaN(r.weight) && r.weight > 0);
